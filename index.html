@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://servicebus2.caixa.gov.br https://loteriascaixa-api.herokuapp.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16110c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dia de Sorte">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Dia de Sorte Lab</title>
+<style>
+:root{--bg:#16110c;--card:#211a12;--card2:#2c2318;--line:#403322;--tx:#f7f1e6;--mu:#b6a88f;--ac:#e0a030;--ac2:#ff7a3d;--ok:#3ddc97;--warn:#ffb84d;--bad:#ff6b6b;--pv:#b98cff;--onac:#241400}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(22,17,12,.92);backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header img{width:30px;height:30px;border-radius:8px}
+header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{margin-left:auto;font-size:12px;color:var(--mu);text-align:right}
+main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.card h3{font-size:14px;margin:14px 0 8px;color:var(--mu);font-weight:600}
+.mu{color:var(--mu);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.btn{appearance:none;border:0;border-radius:14px;padding:13px 16px;font:700 15px system-ui;color:var(--onac);background:linear-gradient(135deg,var(--ac),var(--ac2));cursor:pointer;width:100%}
+.btn:disabled{opacity:.4}
+.btn.sec{background:var(--card2);border:1px solid var(--line);color:var(--tx);font-weight:600}
+.btn.sm{padding:9px 12px;font-size:13px;width:auto;border-radius:11px}
+.btn.danger{background:#3a1622;color:#ffb3c1;border:1px solid #5a2333}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.balls{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.b{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;font:700 13px system-ui;background:var(--card2);border:1px solid var(--line)}
+.b.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac)}
+.b.hit{background:var(--ok);color:#06281a;border-color:transparent}
+.mes{display:inline-flex;align-items:center;gap:4px;height:31px;padding:0 10px;border-radius:99px;font:700 12.5px system-ui;background:var(--card2);border:1px solid var(--line);color:#ffd79a}
+.mes.hit{background:var(--ok);color:#06281a;border-color:transparent}
+.mes.pv{background:transparent;border:2px dashed var(--pv);color:#dcc6ff}
+.game{padding:10px 0;border-top:1px dashed var(--line)}
+.game:first-of-type{border-top:0}
+.game .lbl{font-size:12px;color:var(--mu);margin-bottom:6px;display:flex;justify-content:space-between}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line)}
+.pill.ok{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.35)}
+.pill.ac{background:rgba(224,160,48,.16);color:#ffd28a;border-color:rgba(224,160,48,.45)}
+.pill.pv{background:rgba(185,140,255,.15);color:#dcc6ff;border-color:rgba(185,140,255,.4)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card2);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:17px}
+.stat span{font-size:11px;color:var(--mu)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.vol{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}
+.vol button{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:700 15px system-ui;padding:0}
+.vol button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac)}
+.volm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.volm button{border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:600 13px system-ui;padding:10px 0}
+.volm button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac)}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.heat.m{grid-template-columns:repeat(4,1fr)}
+.heat div{border-radius:11px;padding:7px 1px;text-align:center;border:1px solid var(--line)}
+.heat b{display:block;font-size:15px}
+.heat span{font-size:10px;color:#f3ead9;opacity:.85;display:block}
+input,textarea,select{width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:11px;font:15px system-ui}
+textarea{min-height:90px;font-size:13px}
+label.f{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+.rk{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:11px 0;border-top:1px solid var(--line)}
+.rk:first-of-type{border-top:0}
+.bar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--card2);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.bar i.ctl{background:var(--mu)}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;color:var(--mu);padding:8px;border-radius:9px;font:600 13px system-ui}
+.seg button.on{background:var(--card);color:var(--tx)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(28,22,15,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:9}
+nav button{flex:1;border:0;background:none;color:var(--mu);font:600 10.5px system-ui;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0}
+nav button svg{width:23px;height:23px}
+nav button.on{color:#ffd28a}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#3a2e1e;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.hist{padding:10px 0;border-top:1px solid var(--line)}
+.hist:first-child{border-top:0}
+details summary{cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.note{font-size:12.5px;color:var(--mu);background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:10px}
+.prog{height:8px;background:var(--card2);border-radius:9px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .15s}
+ol.steps{padding-left:20px;margin:6px 0}
+ol.steps li{margin:6px 0}
+a{color:#ffc56b}
+.cand{border-radius:14px;padding:10px;margin:6px -10px;border:1px solid transparent;cursor:pointer}
+.cand:not(.sel){opacity:.55}
+.cand.sel{border-color:rgba(224,160,48,.5);background:rgba(224,160,48,.08)}
+.folder summary{list-style:none;flex-wrap:nowrap}
+.folder.win{border-color:rgba(61,220,151,.45);background:linear-gradient(180deg,rgba(61,220,151,.08),var(--card) 60%)}
+.fic{font-size:26px}
+.pill.wn{background:rgba(255,184,77,.15);color:var(--warn);border-color:rgba(255,184,77,.4)}
+.folder.maybe{border-color:rgba(255,184,77,.4)}
+.lote{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.help{margin-left:8px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:700 15px system-ui;flex:none}
+.simbox{margin-top:14px;padding:12px;border-radius:14px;background:var(--card2)}
+.simbox .rk{border-top-color:#4a3b28}
+.ajuda p,.ajuda li{font-size:14px;color:#ece3d3}
+.ajuda ul{padding-left:18px}
+.prevcard{border-color:rgba(185,140,255,.38);background:linear-gradient(180deg,rgba(185,140,255,.08),var(--card) 55%)}
+.prevballs .b{background:transparent;border:2px dashed var(--pv);color:#dcc6ff}
+.exemplo{background:rgba(224,160,48,.1);border-left:3px solid var(--ac);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13.5px;color:#f3ead9}
+.conta{background:rgba(61,220,151,.07);border:1px solid rgba(61,220,151,.25);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;color:#dff5ea}
+.conta .mu{font-size:11.5px}
+.bar i.over{background:var(--bad)}.bar i.quase{background:var(--warn)}
+.gastobox{padding:12px 16px}
+.pill.bad{background:rgba(255,107,107,.15);color:var(--bad);border-color:rgba(255,107,107,.4)}
+.diag{padding:10px 0;border-top:1px solid var(--line)}
+.tb{width:100%;border-collapse:collapse;margin-top:12px;font-size:13.5px}
+.tb th{color:var(--mu);font-weight:600;text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
+.tb td{padding:5px 4px;border-bottom:1px solid #33291b}
+.ultcard{border-color:rgba(61,220,151,.35)}
+.tags{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13.5px;color:#dcd0bb}
+.lnk{background:none;border:0;color:#ffab7a;font:600 12px system-ui;padding:0}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <h1>Dia de Sorte Lab</h1>
+  <div class="sub" id="hdr"></div><button class="help" onclick="go('ajuda')" aria-label="Como funciona">?</button>
+</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= utilidades ================= */
+const NUM = 31, SORT = 7; // 31 dezenas, 7 sorteadas (+ 1 Mês de Sorte)
+const $ = s => document.querySelector(s);
+const pop = x => { let c = 0; while (x) { x &= x - 1; c++; } return c; };
+const toMask = ns => ns.reduce((m, n) => m | (1 << (n - 1)), 0);
+const toNums = m => { const r = []; for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) r.push(i); return r; };
+const pad = n => String(n).padStart(2, '0');
+const brl = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+const PRIMOS = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]);
+const MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const MES3 = m => MESES[m] ? MESES[m].slice(0, 3) : '?';
+const semAcento = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// "Novembro", "NOV", "11" ou 11 → 11 (ou null)
+function parseMes(v) {
+  if (typeof v === 'number') return Number.isInteger(v) && v >= 1 && v <= 12 ? v : null;
+  const s = semAcento(v ?? '').trim(); if (!s) return null;
+  if (/^\d{1,2}$/.test(s)) { const n = +s; return n >= 1 && n <= 12 ? n : null; }
+  const nome = w => { if (w.length < 3) return null; const i = MESES.findIndex((m, k) => k && semAcento(m).startsWith(w)); return i > 0 ? i : null; };
+  return nome(s) || s.split(/[^a-z]+/).map(nome).find(Boolean) || null;
+}
+// combinações: C(n,k)
+const C = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
+const sleep = () => new Promise(r => setTimeout(r, 0));
+function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), ms); }
+
+/* ================= estado ================= */
+const KEY = 'diasorte-v1';
+const VERSAO = 1; // acompanha o cache do sw.js (diasorte-v1)
+const DEF = () => ({ draws: [], rounds: [], score: {}, scoreMes: {}, bt: null, prevs: [], cfg: { jogos: 2, preco: 2.5, p4: 5, p5: 25, p6: 3000, p7: 1500000, pm: 2.5, janela: 20, prevFix: 5, limite: 0, fecha: 20, fechaVes: 22 } });
+const okData = v => typeof v === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? v : null;
+const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => '&#' + ch.charCodeAt(0) + ';');
+const IDS = ['aleat', 'padrao', 'quentes', 'recentes', 'atrasados', 'previsao'], MIDS = ['aleat', 'mquente', 'mrecente', 'matras'];
+// quem vota na previsão (dezenas e mês)
+const VOTANTES = ['quentes', 'recentes', 'atrasados'], VOTANTES_M = ['mquente', 'mrecente', 'matras'];
+// Valida tudo que vem do armazenamento ou de um backup: só números, ids conhecidos e datas no formato dd/mm/aaaa
+function limpa(o) {
+  const N = (v, d = 0) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(+v) ? +v : d;
+  const I = (v, d = 0) => Math.trunc(N(v, d)), out = DEF(), obj = x => x && typeof x === 'object' && !Array.isArray(x), arr = x => Array.isArray(x) ? x : [];
+  if (!obj(o)) return out;
+  const sid = v => IDS.includes(v) ? v : 'padrao', mid = v => MIDS.includes(v) ? v : 'aleat';
+  const mes = v => { const m = I(v, 0); return m >= 1 && m <= 12 ? m : null; };
+  // jogo: de 7 a 15 dezenas; sorteio: exatamente 7
+  const mask = (v, ex) => { const m = I(v, -1), p = m > 0 && m < 2 ** 31 ? pop(m) : 0; return (ex ? p === SORT : p >= 7 && p <= 15) ? m : null; };
+  const m7 = v => mask(v, true);
+  const sc = x => obj(x) ? { j: Math.max(0, I(x.j)), h: [0, 1, 2, 3].map(i => Math.max(0, I(arr(x.h)[i]))), s: Math.max(0, I(x.s)), js: Math.max(0, I(x.js)) } : null;
+  const scs = x => { const r = {}; if (obj(x)) for (const k of IDS) { const v = sc(x[k]); if (v) r[k] = v; } return r; };
+  const scm = x => { const r = {}; if (obj(x)) for (const k of MIDS) if (obj(x[k])) { const j = Math.max(0, I(x[k].j)); r[k] = { j, a: Math.min(j, Math.max(0, I(x[k].a))) }; } return r; };
+  if (obj(o.cfg)) for (const k in out.cfg) if (k in o.cfg) out.cfg[k] = Math.max(0, N(o.cfg[k], out.cfg[k]));
+  out.cfg.jogos = Math.min(200, Math.max(1, Math.trunc(out.cfg.jogos))); out.cfg.janela = Math.min(500, Math.max(5, Math.trunc(out.cfg.janela))); out.cfg.prevFix = Math.min(6, Math.max(4, Math.trunc(out.cfg.prevFix))); out.cfg.fecha = Math.min(23, Math.max(0, Math.trunc(out.cfg.fecha))); out.cfg.fechaVes = Math.min(23, Math.max(0, Math.trunc(out.cfg.fechaVes)));
+  const limpaP = x => { if (!obj(x)) return undefined; const r = {}; for (const k of [4, 5, 6, 7, 'm']) if (x[k] != null) { const v = N(x[k], -1); if (v >= 0 && v < 1e10) r[k] = Math.round(v * 100) / 100; } return Object.keys(r).length ? r : undefined; };
+  out.draws = arr(o.draws).filter(obj).map(d => ({ c: I(d.c), n: arr(d.n).map(x => I(x)).filter(x => x >= 1 && x <= NUM), ms: mes(d.ms), d: okData(d.d), p: limpaP(d.p), o: d.o ? true : undefined, corr: d.corr ? true : undefined }))
+    .filter(d => d.c > 0 && d.ms && d.n.length === SORT && new Set(d.n).size === SORT).map(d => (d.n.sort((a, b) => a - b), d));
+  out.rounds = arr(o.rounds).filter(obj).map(r => {
+    const shadow = {}, smes = {};
+    if (obj(r.shadow)) for (const k of IDS) if (Array.isArray(r.shadow[k])) shadow[k] = r.shadow[k].map(m7).filter(Boolean);
+    if (obj(r.smes)) for (const k of MIDS) if (Array.isArray(r.smes[k])) smes[k] = r.smes[k].map(mes).filter(Boolean);
+    const res = r.res == null ? null : m7(r.res), resMs = res ? mes(r.resMs) : null;
+    const x = { id: I(r.id), c: I(r.c), ts: N(r.ts, Date.now()), strat: sid(r.strat), stratMes: mid(r.stratMes), shadow, smes, mine: [], preco: Math.max(0, N(r.preco, out.cfg.preco)), res: res && resMs ? res : null, resMs: res && resMs ? resMs : null };
+    x.lotes = arr(r.lotes).filter(obj).map(l => ({ id: I(l.id), ts: N(l.ts, Date.now()), strat: sid(l.strat), stratMes: mid(l.stratMes), prev: !!l.prev, fora: !!l.fora, teim: obj(l.teim) && I(l.teim.n) > 1 ? { g: I(l.teim.g), i: Math.min(24, Math.max(1, I(l.teim.i, 1))), n: Math.min(24, Math.max(2, I(l.teim.n))) } : undefined, jogos: arr(l.jogos).filter(obj).map(j => ({ m: mask(j.m), ms: mes(j.ms), st: ['novo', 'salvo', 'rasc'].includes(j.st) ? j.st : 'rasc', sel: !!j.sel })).filter(j => j.m && j.ms) })).filter(l => l.id > 0);
+    return x;
+  }).filter(r => r.id > 0 && r.c > 0);
+  out.score = scs(o.score); out.scoreMes = scm(o.scoreMes);
+  const pesos = (p, ks) => obj(p) ? Object.fromEntries(ks.map(k => [k, Math.min(3, Math.max(1, I(p[k], 2)))])) : {};
+  out.prevs = arr(o.prevs).filter(obj).map(p => ({ c: I(p.c), ts: N(p.ts), m: m7(p.m), b: arr(p.b).map(x => I(x)).filter(x => x >= 1 && x <= NUM).slice(0, 3), mes: mes(p.mes), bm: arr(p.bm).map(mes).filter(Boolean).slice(0, 2), pesos: pesos(p.pesos, VOTANTES), pesosM: pesos(p.pesosM, VOTANTES_M), hits: p.hits == null ? null : Math.min(SORT, Math.max(0, I(p.hits))), hm: p.hm == null ? null : (I(p.hm) ? 1 : 0) })).filter(p => p.c > 0 && p.m && p.mes);
+  if (obj(o.bt) && obj(o.bt.sc)) {
+    out.bt = { K: I(o.bt.K), k: I(o.bt.k), ts: N(o.bt.ts), de: I(o.bt.de), ate: I(o.bt.ate), sc: scs(o.bt.sc), scm: scm(o.bt.scm) };
+    const bp = o.bt.prev; if (obj(bp) && I(bp.n) > 0) out.bt.prev = { n: I(bp.n), soma: I(bp.soma), h4: I(bp.h4), max: I(bp.max), min: I(bp.min), mes: I(bp.mes) };
+  }
+  if (obj(o.prox)) out.prox = { c: I(o.prox.c), d: okData(o.prox.d) };
+  if (obj(o.calib)) out.calib = { n: Math.max(0, I(o.calib.n)), ts: N(o.calib.ts) };
+  if (obj(o.diag)) { out.diag = {}; for (const f of ['Caixa', 'Comunidade']) { const x = o.diag[f]; if (obj(x)) out.diag[f] = { ok: !!x.ok, ms: Math.max(0, I(x.ms)), c: Math.max(0, I(x.c)), erro: String(x.erro ?? '').slice(0, 160), ts: N(x.ts) }; } }
+  if (obj(o.sync)) out.sync = { ts: N(o.sync.ts), ok: !!o.sync.ok, src: ['Caixa', 'Comunidade'].includes(o.sync.src) ? o.sync.src : '?', c: I(o.sync.c) };
+  return out;
+}
+let S;
+try { S = limpa(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = DEF(); }
+function migra() { for (const r of S.rounds) recalc(r); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Não consegui salvar no aparelho'); } }
+let _DM = null, _DMn = -1, _DMv = 0, _DMvv = -1;
+function dmap() { if (_DMn !== S.draws.length || _DMvv !== _DMv) { _DM = new Map(S.draws.map(d => [d.c, d])); _DMn = S.draws.length; _DMvv = _DMv; } return _DM; }
+// prêmio de uma faixa (4 a 7 acertos): usa o rateio real do concurso (vindo da API) quando existe; senão, o valor de Ajustes (reserva)
+function prize(h, c) { if (h < 4) return 0; if (c != null) { const d = dmap().get(c), v = d && d.p && d.p[h]; if (v > 0) return v; } return S.cfg['p' + h] || 0; }
+function prizeMes(c) { if (c != null) { const d = dmap().get(c), v = d && d.p && d.p.m; if (v > 0) return v; } return S.cfg.pm || 0; }
+const temRateio = c => { const d = dmap().get(c); return !!(d && d.p); };
+// estimativa para a "conta honesta": média dos rateios reais mais recentes (ou o valor de Ajustes)
+function prizeEst(h) { const v = []; for (let i = S.draws.length - 1; i >= 0 && v.length < 50; i--) { const x = S.draws[i].p && S.draws[i].p[h]; if (x > 0) v.push(x); } return v.length ? v.reduce((a, b) => a + b, 0) / v.length : (S.cfg[h === 'm' ? 'pm' : 'p' + h] || 0); }
+// prêmio de um jogo (7 a 15 dezenas): cada combinação de 7 dezenas é uma aposta simples, com o mesmo Mês de Sorte
+function premioJogo(m, ms, res, resMs, c) {
+  if (!res) return 0; const n = pop(m), k = pop(m & res); let v = 0;
+  for (let j = 4; j <= SORT; j++) { const q = C(k, j) * C(n - k, SORT - j); if (q) v += q * prize(j, c); }
+  if (ms && ms === resMs) v += C(n, SORT) * prizeMes(c);
+  return v;
+}
+const nApostas = m => C(pop(m), SORT);
+const custoJogo = (m, preco) => nApostas(m) * (preco ?? S.cfg.preco);
+// probabilidade exata de acertar k dezenas com 1 jogo de 7
+const PROB = (() => { const T = C(NUM, SORT), o = []; for (let k = 0; k <= SORT; k++) o[k] = C(SORT, k) * C(NUM - SORT, SORT - k) / T; return o; })();
+const P4 = PROB[4] + PROB[5] + PROB[6] + PROB[7], PMES = 1 / 12, PANY = 1 - (1 - P4) * (1 - PMES);
+// média e desvio de acertos de 1 jogo de 7 (na sorte): 7×7÷31 ≈ 1,58 e ≈ 0,99; do mês: 1/12 e ≈ 0,276
+const E_AC = SORT * SORT / NUM, SD_AC = Math.sqrt(SORT * (SORT / NUM) * ((NUM - SORT) / NUM) * ((NUM - SORT) / (NUM - 1))), SD_MES = Math.sqrt(PMES * (1 - PMES));
+const f2 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let _uid = 0; function uid() { _uid = Math.max(Date.now(), _uid + 1); return _uid; }
+migra();
+
+/* ================= estatística ================= */
+// pares, soma, sequências (dezenas vizinhas, tipo 14-15) e primos
+function feat(m) { let p = 0, s = 0, sq = 0, q = 0; for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) { if (i % 2 === 0) p++; s += i; if (PRIMOS.has(i)) q++; if (i < NUM && (m & (1 << i))) sq++; } return { p, s, sq, q }; }
+class Hist {
+  constructor() { this.n = 0; this.cnt = Array(NUM + 1).fill(0); this.last = Array(NUM + 1).fill(-1); this.recent = []; this.hp = Array(SORT + 1).fill(0); this.hs = Array(220).fill(0); this.hsq = Array(SORT).fill(0); this.hq = Array(SORT + 1).fill(0); this.hr = Array(SORT + 1).fill(0); this.lastMask = 0; this.cntM = Array(13).fill(0); this.lastM = Array(13).fill(-1); this.recentM = []; }
+  add(nums, ms) {
+    const m = toMask(nums), f = feat(m);
+    this.hp[f.p]++; this.hs[f.s]++; this.hsq[f.sq]++; this.hq[f.q]++;
+    if (this.n > 0) this.hr[pop(m & this.lastMask)]++;
+    for (const x of nums) { this.cnt[x]++; this.last[x] = this.n; }
+    this.recent.push(m); if (this.recent.length > 500) this.recent.shift();
+    if (ms) { this.cntM[ms]++; this.lastM[ms] = this.n; } this.recentM.push(ms || 0); if (this.recentM.length > 500) this.recentM.shift();
+    this.lastMask = m; this.n++;
+  }
+  ranges() {
+    if (this.n < 30) return null;
+    const pr = h => { const t = h.reduce((a, b) => a + b, 0); let acc = 0, lo = null; for (let i = 0; i < h.length; i++) { acc += h[i]; if (lo === null && acc >= t * .1) lo = i; if (acc >= t * .9) return [lo, i]; } return [lo, h.length - 1]; };
+    return { p: pr(this.hp), s: pr(this.hs), sq: pr(this.hsq), q: pr(this.hq), r: pr(this.hr) };
+  }
+  recentCount(J) { const c = Array(NUM + 1).fill(0); for (const m of this.recent.slice(-J)) for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) c[i]++; return c; }
+  atraso(x) { return this.last[x] < 0 ? this.n : this.n - 1 - this.last[x]; }
+  recentMes(J) { const c = Array(13).fill(0); for (const m of this.recentM.slice(-J)) if (m) c[m]++; return c; }
+  atrasoMes(x) { return this.lastM[x] < 0 ? this.n : this.n - 1 - this.lastM[x]; }
+}
+let _H = null, _Hn = -1;
+function hist() { if (_Hn !== S.draws.length) { _H = new Hist(); for (const d of S.draws) _H.add(d.n, d.ms); _Hn = S.draws.length; } return _H; }
+const zw = (arr, k) => { const v = arr.slice(1), L = v.length, mu = v.reduce((a, b) => a + b, 0) / L, sd = Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / L) || 1; return [0, ...v.map(x => Math.exp(k * (x - mu) / sd))]; };
+
+/* ================= estratégias das dezenas ================= */
+const STRATS = [
+  { id: 'aleat', nome: 'Aleatório puro', desc: 'Controle: sorteia 7 dezenas sem critério nenhum.', ctl: true, filtro: false, w: null },
+  { id: 'padrao', nome: 'Padrões típicos', desc: 'Aleatório, mas só aceita jogos com pares/ímpares, soma, sequências, primos e repetidos dentro do que mais acontece.', filtro: true, w: null },
+  { id: 'quentes', nome: 'Mais sorteados', desc: 'Favorece as dezenas que mais saíram na história toda + filtros de padrão.', filtro: true, w: h => zw(h.cnt, .8) },
+  { id: 'recentes', nome: 'Quentes recentes', desc: 'Favorece as dezenas que mais saíram nos últimos concursos + filtros.', filtro: true, w: h => zw(h.recentCount(S.cfg.janela), .8) },
+  { id: 'atrasados', nome: 'Atrasados', desc: 'Favorece as dezenas que estão há mais concursos sem sair + filtros.', filtro: true, w: h => [0, ...Array.from({ length: NUM }, (_, i) => 1 + .5 * h.atraso(i + 1))] },
+  { id: 'previsao', nome: 'Em volta da previsão', desc: 'Cada jogo usa várias dezenas da previsão 🔮 (5 das 7 por padrão, ajustável em Ajustes) e completa com a beirada e outras. Fica em observação: só pode escolher seus jogos depois que a previsão provar, ao vivo, que acerta acima da sorte (100+ previsões conferidas e média acima da margem).', trava: true, filtro: true, w: null, prev: true }
+];
+const SN = id => (STRATS.find(s => s.id === id) || {}).nome || esc(id);
+/* ================= estratégias do Mês de Sorte ================= */
+const MSTRATS = [
+  { id: 'aleat', nome: 'Mês aleatório', desc: 'Controle: sorteia o mês sem critério nenhum.', ctl: true, w: null },
+  { id: 'mquente', nome: 'Mês mais sorteado', desc: 'Favorece os meses que mais saíram na história toda.', w: h => zw(h.cntM, .8) },
+  { id: 'mrecente', nome: 'Mês quente recente', desc: 'Favorece os meses que mais saíram nos últimos concursos.', w: h => zw(h.recentMes(S.cfg.janela), .8) },
+  { id: 'matras', nome: 'Mês atrasado', desc: 'Favorece os meses que estão há mais concursos sem sair.', w: h => [0, ...Array.from({ length: 12 }, (_, i) => 1 + .5 * h.atrasoMes(i + 1))] }
+];
+const SNM = id => (MSTRATS.find(s => s.id === id) || {}).nome || esc(id);
+function amostra(w) {
+  const k = []; for (let i = 1; i <= NUM; i++) k.push([w ? Math.pow(Math.random(), 1 / w[i]) : Math.random(), i]);
+  k.sort((a, b) => b[0] - a[0]); return toMask(k.slice(0, SORT).map(x => x[1]));
+}
+function amostraMes(w) { if (!w) return 1 + Math.floor(Math.random() * 12); const t = w.slice(1, 13).reduce((a, b) => a + b, 0); let r = Math.random() * t; for (let i = 1; i <= 12; i++) { r -= w[i]; if (r <= 0) return i; } return 12; }
+// um mês para cada jogo, sorteado com o peso da estratégia de mês
+function gerarMes(h, mid, k) { const st = MSTRATS.find(s => s.id === mid) || MSTRATS[0], w = st.w ? st.w(h) : null; return Array.from({ length: k }, () => amostraMes(w)); }
+function passa(m, R, h) {
+  const f = feat(m), ok = (v, r) => v >= r[0] && v <= r[1];
+  if (!ok(f.p, R.p) || !ok(f.s, R.s) || !ok(f.sq, R.sq) || !ok(f.q, R.q)) return false;
+  if (h.n > 0 && !ok(pop(m & h.lastMask), R.r)) return false;
+  return true;
+}
+function gerar(h, sid, k, excl = [], sc = S.score) {
+  const st = STRATS.find(s => s.id === sid), w = st.w ? st.w(h) : null, R = st.filtro ? h.ranges() : null, P = st.prev ? consenso(h, sc) : null;
+  // jogos parecidos demais entre si são evitados: no máximo 4 dezenas iguais. Na "Em volta da previsão" todos usam
+  // várias dezenas da previsão, então o limite acompanha (4 a 6). Ordem de prioridade se não der para cumprir tudo:
+  // 1º sem repetir jogo, 2º dentro dos filtros, 3º pouca sobreposição. Se não der, gera menos jogos (e avisa) em vez de sair dos filtros
+  const lim = P ? Math.max(4, Math.min(6, Math.trunc(S.cfg.prevFix || 5))) : 4, ex = new Set(excl), out = [], tem = new Set(); let g = 0;
+  while (out.length < k && g < 30000) {
+    g++; const m = P ? amostraPrev(P) : amostra(w);
+    if (tem.has(m) || ex.has(m)) continue;
+    if (R && !passa(m, R, h)) continue;
+    if (g < 15000 && out.some(o => pop(o & m) > lim)) continue;
+    out.push(m); tem.add(m);
+  }
+  return out;
+}
+
+/* ================= placar das estratégias ================= */
+// j = jogos; h = quantos fizeram 4..7; s = soma de todos os acertos; js = jogos com soma registrada
+const emptySc = () => ({ j: 0, h: [0, 0, 0, 0], s: 0, js: 0 });
+function des(sc, hits) { sc.j = Math.max(0, sc.j - 1); sc.s = Math.max(0, (sc.s || 0) - hits); sc.js = Math.max(0, (sc.js || 0) - 1); if (hits >= 4) sc.h[hits - 4] = Math.max(0, sc.h[hits - 4] - 1); }
+function acc(sc, hits) { sc.j++; sc.s = (sc.s || 0) + hits; sc.js = (sc.js || 0) + 1; if (hits >= 4) sc.h[hits - 4]++; }
+const media = sc => sc.js ? sc.s / sc.js : 0;
+const retOf = sc => sc.h.reduce((a, c, i) => a + c * prize(4 + i), 0);
+const P0 = 300;
+function ranking(sc = S.score) {
+  const rows = STRATS.map(s => ({ s, sc: sc[s.id] || emptySc() }));
+  // líder = maior MÉDIA DE ACERTOS por jogo (todos os jogos contam, inclusive 6 e 7), com freio de 300 jogos na média geral
+  const tj = rows.reduce((a, r) => a + (r.sc.js || 0), 0), base = tj ? rows.reduce((a, r) => a + (r.sc.s || 0), 0) / tj : E_AC;
+  rows.forEach(r => { r.adj = ((r.sc.s || 0) + P0 * base) / ((r.sc.js || 0) + P0); r.med = media(r.sc); r.ret = retOf(r.sc); r.hit = r.sc.j ? r.sc.h.reduce((a, b) => a + b, 0) / r.sc.j : 0; });
+  return rows.sort((a, b) => b.adj - a.adj);
+}
+// placar do mês: j = jogos; a = quantos acertaram o mês
+const emptyScm = () => ({ j: 0, a: 0 });
+function accM(sc, ok) { sc.j++; if (ok) sc.a++; }
+function desM(sc, ok) { sc.j = Math.max(0, sc.j - 1); if (ok) sc.a = Math.max(0, sc.a - 1); }
+function rankingMes(scm = S.scoreMes) {
+  const rows = MSTRATS.map(s => ({ s, sc: scm[s.id] || emptyScm() }));
+  const tj = rows.reduce((a, r) => a + r.sc.j, 0), base = tj ? rows.reduce((a, r) => a + r.sc.a, 0) / tj : PMES;
+  rows.forEach(r => { r.adj = (r.sc.a + P0 * base) / (r.sc.j + P0); r.taxa = r.sc.j ? r.sc.a / r.sc.j : 0; });
+  return rows.sort((a, b) => b.adj - a.adj);
+}
+function liderMes(scm = S.scoreMes) { return (rankingMes(scm).find(x => !x.s.ctl) || {}).s?.id || 'mquente'; }
+// trava da previsão: só libera com 100+ previsões conferidas AO VIVO e média acima do limite de cima da margem da sorte
+const PREV_MIN = 100, limSorte = n => E_AC + 2 * SD_AC / Math.sqrt(n);
+function prevStatus() {
+  const v = (S.prevs || []).filter(p => p.hits != null), n = v.length, med = n ? v.reduce((a, p) => a + p.hits, 0) / n : 0, lim = limSorte(Math.max(n, PREV_MIN));
+  return { n, med, lim, ok: n >= PREV_MIN && med > lim };
+}
+const travada = st => st.trava && !prevStatus().ok;
+// o Aleatório puro é controle (nunca escolhe); a "Em volta da previsão" fica em observação até provar
+function lider(sc = S.score) { const r = ranking(sc), tot = r.reduce((a, x) => a + x.sc.j, 0), l = r.find(x => !x.s.ctl && !travada(x.s)); return tot && l ? l.s.id : 'padrao'; }
+
+/* ================= importação ================= */
+async function unzip(buf) {
+  const dv = new DataView(buf); let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('zip');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = {};
+  for (let i = 0; i < n; i++) {
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    files[new TextDecoder().decode(new Uint8Array(buf, p + 46, nl))] = { m: dv.getUint16(p + 10, true), cs: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + nl + xl + cl;
+  }
+  return {
+    names: Object.keys(files),
+    async read(name) {
+      const f = files[name]; if (!f) return null;
+      const st = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = new Uint8Array(buf, st, f.cs);
+      if (f.m === 0) return new TextDecoder().decode(data);
+      // limite contra "bomba zip": para de descompactar depois de 80 MB
+      const rd = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let tot = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; tot += value.length; if (tot > 80e6) { rd.cancel(); throw new Error('grande demais'); } parts.push(value); }
+      return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    }
+  };
+}
+async function xlsxRows(buf) {
+  const z = await unzip(buf), P = new DOMParser();
+  const ssx = await z.read('xl/sharedStrings.xml'); const ss = [];
+  if (ssx) for (const si of P.parseFromString(ssx, 'application/xml').getElementsByTagName('si')) ss.push(Array.from(si.getElementsByTagName('t')).map(t => t.textContent).join(''));
+  const sheet = z.names.filter(n => /^xl\/worksheets\/sheet\d*\.xml$/.test(n)).sort((a, b) => parseInt(a.replace(/\D/g, '')) - parseInt(b.replace(/\D/g, '')))[0];
+  const doc = P.parseFromString(await z.read(sheet), 'application/xml'); const rows = [];
+  for (const r of doc.getElementsByTagName('row')) {
+    const vals = [];
+    for (const c of r.getElementsByTagName('c')) {
+      const ref = c.getAttribute('r') || ''; let col = 0; for (const ch of ref.replace(/\d/g, '')) col = col * 26 + ch.charCodeAt(0) - 64;
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+      let val = t === 's' ? ss[+v?.textContent] : t === 'inlineStr' ? Array.from(c.getElementsByTagName('t')).map(x => x.textContent).join('') : v?.textContent;
+      if (col) vals[col - 1] = val; else vals.push(val);
+    }
+    rows.push(Array.from(vals, x => x ?? ''));
+  }
+  return rows;
+}
+function textRows(txt) {
+  txt = txt.replace(/<\/tr>/gi, '\n').replace(/<\/t[dh]>/gi, ';').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+  return txt.split(/\r?\n/).map(l => l.split(/[;,\t|]+|\s+/).filter(x => x !== ''));
+}
+// procura em cada linha: (concurso) + 7 dezenas de 01 a 31 + Mês de Sorte.
+// 1º tenta o mês escrito por extenso (em qualquer coluna depois das dezenas); se não tiver, aceita um número de 1 a 12 logo depois delas
+function rowsToDraws(rows) {
+  const out = [];
+  for (const row of rows) {
+    const v = row.map(x => String(x).trim()), isInt = s => /^\d+$/.test(s);
+    const janelas = []; for (let i = 0; i + SORT <= v.length; i++) { const sl = v.slice(i, i + SORT); if (sl.every(s => isInt(s) && +s >= 1 && +s <= NUM) && new Set(sl.map(Number)).size === SORT) janelas.push(i); }
+    let achou = null;
+    for (const i of janelas) { for (let j = i + SORT; j < v.length; j++) if (!isInt(v[j]) && parseMes(v[j])) { achou = { i, ms: parseMes(v[j]) }; break; } if (achou) break; }
+    if (!achou) for (const i of janelas) { const x = v[i + SORT]; if (x != null && isInt(x) && parseMes(+x)) { achou = { i, ms: +x }; break; } }
+    if (!achou) continue;
+    let c = null; for (let j = 0; j < achou.i; j++) if (isInt(v[j]) && +v[j] > 0) { c = +v[j]; break; }
+    out.push({ c, n: v.slice(achou.i, achou.i + SORT).map(Number).sort((a, b) => a - b), ms: achou.ms });
+  }
+  return out;
+}
+const mesmoRes = (a, b) => a.m === b.m && a.ms === b.ms;
+// oficial = veio da API. Só o oficial pode corrigir dezenas (ou o mês) já salvos (a planilha não corrige)
+function mergeDraws(list, oficial) {
+  let next = (S.draws.at(-1)?.c || 0) + 1, add = 0;
+  const have = new Map(S.draws.map(d => [d.c, d]));
+  const comP = new Set(), corrigidos = [];
+  for (const d of list) {
+    if (d.c == null) d.c = next++;
+    if (oficial) d.o = true;
+    if (!have.has(d.c)) { have.set(d.c, d); add++; if (d.p) comP.add(d.c); continue; }
+    const x = have.get(d.c), A = { m: toMask(x.n), ms: x.ms }, B = { m: toMask(d.n), ms: d.ms };
+    if (oficial && !mesmoRes(A, B)) { corrigidos.push({ c: d.c, antes: A, novo: B }); x.n = d.n.slice(); x.ms = d.ms; x.corr = true; comP.add(d.c); }
+    if (oficial) { x.o = true; if (d.d && !x.d) x.d = d.d; }
+    if (d.p && (!x.p || (oficial && corrigidos.some(k => k.c === d.c)))) { x.p = d.p; comP.add(d.c); }
+  }
+  S.draws = [...have.values()].sort((a, b) => a.c - b.c); _DMv++; if (corrigidos.length) _Hn = -1;
+  for (const k of corrigidos) reconfere(k.c, k.antes, k.novo);
+  for (const r of S.rounds) if (r.res && comP.has(r.c)) recalc(r);
+  // confere rodadas pendentes que agora têm resultado
+  let conf = 0; for (const r of S.rounds) if (!r.res) { const d = have.get(r.c); if (d) { aplicaResultado(r, toMask(d.n), d.ms); conf++; } }
+  save(); setTimeout(calibrar, 300);
+  if (corrigidos.length) toast(corrigidos.map(k => `⚠️ O resultado do concurso ${k.c} estava diferente do oficial e foi corrigido`).join(' · '), 7000);
+  return { add, conf, corrigidos: corrigidos.length };
+}
+// troca o resultado de um concurso já conferido: tira do placar os acertos antigos dos jogos sombra e soma os novos (o número de jogos não muda)
+function reconfere(c, A, B) {
+  for (const r of S.rounds) if (r.c === c && r.res) {
+    for (const sid in r.shadow) { const sc = S.score[sid]; if (!sc) continue; for (const g of r.shadow[sid]) { des(sc, pop(g & A.m)); acc(sc, pop(g & B.m)); } }
+    for (const mid in (r.smes || {})) { const sc = S.scoreMes[mid]; if (!sc) continue; for (const ms of r.smes[mid]) { desM(sc, ms === A.ms); accM(sc, ms === B.ms); } }
+    r.res = B.m; r.resMs = B.ms; recalc(r);
+  }
+  for (const p of (S.prevs || [])) if (p.c === c && p.hits != null) { p.hits = pop(p.m & B.m); p.hm = p.mes === B.ms ? 1 : 0; }
+  UI.sim = {};
+}
+async function importFile(f) {
+  try {
+    if (f.size > 30e6) return toast('Arquivo grande demais');
+    const buf = await f.arrayBuffer(), u = new Uint8Array(buf);
+    const txt = (u[0] === 0x50 && u[1] === 0x4b) ? null : new TextDecoder('utf-8').decode(u);
+    if (txt && txt.trim().startsWith('{')) return restore(txt);
+    const rows = txt === null ? await xlsxRows(buf) : textRows(txt);
+    const d = rowsToDraws(rows);
+    if (!d.length) return toast('Não achei sorteios nesse arquivo (preciso das 7 dezenas e do Mês de Sorte)');
+    const r = mergeDraws(d); abreRodada(); toast(`${r.add} concursos novos` + (r.conf ? ` · ${r.conf} rodada(s) conferida(s)` : '')); render();
+  } catch (e) { console.error(e); toast('Não consegui ler esse arquivo'); }
+}
+
+/* ================= resultados automáticos (internet) ================= */
+const FONTES = [
+  { nome: 'Caixa', url: c => 'https://servicebus2.caixa.gov.br/portaldeloterias/api/diadesorte/' + (c || '') },
+  { nome: 'Comunidade', url: c => 'https://loteriascaixa-api.herokuapp.com/api/diadesorte/' + (c || 'latest') }
+];
+async function getJSON(url) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
+  try { const r = await fetch(url, { signal: ac.signal, cache: 'no-store', headers: { Accept: 'application/json' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+// aceita o formato da Caixa (listaDezenas, nomeTimeCoracaoMesSorte, listaRateioPremio) e o da comunidade (dezenas, mesSorte, premiacoes)
+function normaliza(j) {
+  if (!j || typeof j !== 'object') return null;
+  const c = Math.trunc(+(j.numero ?? j.concurso)), dz = j.listaDezenas ?? j.dezenas ?? j.dezenasSorteadasOrdemSorteio;
+  if (!(c > 0) || !Array.isArray(dz) || dz.length !== SORT) return null;
+  const n = dz.map(Number).filter(x => x >= 1 && x <= NUM).sort((a, b) => a - b);
+  if (new Set(n).size !== SORT) return null;
+  const ms = parseMes(j.nomeTimeCoracaoMesSorte ?? j.mesSorte ?? j.mesDaSorte ?? j.mes ?? j.timeCoracao ?? '');
+  if (!ms) return null;
+  const proxC = +(j.numeroConcursoProximo ?? j.proximoConcurso ?? (c + 1)), proxD = j.dataProximoConcurso ?? j.dataProxConcurso ?? null;
+  const rt = j.listaRateioPremio ?? j.premiacoes; let p = null;
+  if (Array.isArray(rt)) {
+    p = {};
+    for (const f of rt) {
+      if (!f || typeof f !== 'object') continue;
+      const ds = semAcento(f.descricaoFaixa ?? f.descricao ?? ''), mm = ds.match(/(\d)\s*acertos/), fx = Math.trunc(+f.faixa);
+      const k = /mes/.test(ds) ? 'm' : mm ? +mm[1] : fx >= 1 && fx <= 4 ? 8 - fx : fx === 5 ? 'm' : 0, v = +f.valorPremio;
+      if ((k === 'm' || (k >= 4 && k <= 7)) && Number.isFinite(v) && v >= 0 && v < 1e10) p[k] = Math.round(v * 100) / 100;
+    }
+    if (!Object.keys(p).length) p = null;
+  }
+  return { c, d: okData(j.dataApuracao ?? j.data), n, ms, p, prox: { c: Number.isFinite(proxC) ? proxC : c + 1, d: okData(proxD) } };
+}
+const errTxt = e => e && e.name === 'AbortError' ? 'tempo esgotado (12 s)' : /Failed to fetch|NetworkError|Load failed|fetch/i.test(String(e && e.message)) ? 'bloqueado pelo navegador (CORS) ou sem internet' : String((e && e.message) || e || 'erro');
+async function tentaFonte(f, c) {
+  const t0 = performance.now();
+  try { const r = normaliza(await getJSON(f.url(c))); if (!r) throw new Error('resposta sem 7 dezenas e mês válidos'); return { ok: true, ms: Math.round(performance.now() - t0), c: r.c, r }; }
+  catch (e) { return { ok: false, ms: Math.round(performance.now() - t0), erro: errTxt(e) }; }
+}
+function gravaDiag(nome, d) { S.diag = S.diag || {}; S.diag[nome] = { ok: d.ok, ms: d.ms, c: d.c || 0, erro: d.ok ? '' : String(d.erro || '').slice(0, 160), ts: Date.now() }; }
+async function buscaConcurso(c, diag) {
+  let err;
+  for (const f of FONTES) { const d = await tentaFonte(f, c); if (diag) gravaDiag(f.nome, d); if (d.ok) return { ...d.r, src: f.nome }; err = d.erro; }
+  throw new Error(err || 'sem resposta');
+}
+async function testarFontes() {
+  if (UI.testando) return; UI.testando = true; render();
+  const res = await Promise.all(FONTES.map(f => tentaFonte(f)));
+  res.forEach((d, i) => gravaDiag(FONTES[i].nome, d)); save(); UI.testando = false; render();
+  toast(res.map((d, i) => `${FONTES[i].nome}: ${d.ok ? '✅' : '❌'}`).join(' · '), 3500);
+}
+function diagCard() {
+  const D = S.diag || {}, hora = ts => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="card"><h2>🩺 Diagnóstico das fontes</h2><p class="mu" style="margin-top:0">Mostra se cada fonte de resultados respondeu na última tentativa (inclusive nas buscas automáticas).</p>
+    ${FONTES.map(f => { const d = D[f.nome]; return `<div class="diag"><div class="row sp"><b>${f.nome}</b><span class="pill ${d ? (d.ok ? 'ok' : 'bad') : ''}">${d ? (d.ok ? '✅ respondeu' : '❌ falhou') : '– não testada'}</span></div>
+      ${d ? `<div class="mu">${d.ms} ms${d.ok ? ` · concurso ${d.c}` : ''} · ${hora(d.ts)}</div>${d.ok ? '' : `<div class="mu neg" style="font-size:12.5px">Erro: ${esc(d.erro)}</div>`}` : ''}</div>`; }).join('')}
+    <button class="btn sec" style="margin-top:10px" ${UI.testando ? 'disabled' : ''} onclick="testarFontes()">${UI.testando ? 'Testando…' : 'Testar as duas fontes agora'}</button></div>`;
+}
+let sincronizando = false;
+async function sincronizar(manual) {
+  if (sincronizando) return; if (!manual && S.sync && Date.now() - S.sync.ts < 10 * 60e3 && S.sync.ok) return;
+  sincronizando = true; if (manual) { toast('Buscando resultado…'); }
+  try {
+    const ult = await buscaConcurso(undefined, true); const last = S.draws.at(-1)?.c || 0, novos = [];
+    S.prox = ult.prox;
+    if (!last) { S.sync = { ts: Date.now(), ok: true, src: ult.src, c: ult.c }; save(); if (manual) toast('Sem histórico ainda: importe a planilha ou baixe o histórico em Ajustes'); return; }
+    // preenche buracos dos últimos 30 concursos (ex.: dias sem abrir o app)
+    const tem = new Set(S.draws.map(d => d.c));
+    for (let c = Math.max(S.draws[0].c, ult.c - 30); c < ult.c; c++) if (!tem.has(c)) { try { novos.push(await buscaConcurso(c)); } catch (e) {} }
+    novos.push(ult);
+    // rateio do concurso anterior: se ele entrou sem rateio (digitado ou pela planilha), busca de novo para completar
+    const ant = dmap().get(ult.c - 1); if (ant && !ant.p) { try { const x = await buscaConcurso(ult.c - 1); if (x.p) novos.push(x); } catch (e) {} }
+    const antes = S.rounds.filter(r => !r.res).map(r => r.id);
+    const r = mergeDraws(novos.map(x => ({ c: x.c, n: x.n, ms: x.ms, d: x.d, p: x.p || undefined })), true);
+    S.sync = { ts: Date.now(), ok: true, src: ult.src, c: ult.c }; save();
+    const conf = S.rounds.filter(x => antes.includes(x.id) && x.res), ganho = conf.reduce((a, x) => a + (x.premio || 0), 0);
+    if (r.corrigidos) {} else if (r.add) toast(`Concurso ${ult.c} chegou` + (conf.length ? (ganho ? ` · 🏆 você ganhou ${brl(ganho)}!` : ' · suas pastas foram conferidas') : ''));
+    else if (manual) toast(`Tudo em dia: último é o ${ult.c}`);
+  } catch (e) {
+    S.sync = { ts: Date.now(), ok: false, erro: String(e.message || e) }; save();
+    if (manual) toast('Não consegui buscar. Digite o resultado ou importe a planilha.');
+  } finally { sincronizando = false; abreRodada(); render(); }
+}
+async function baixarHistorico() {
+  toast('Baixando histórico completo…');
+  try {
+    const arr = await getJSON('https://loteriascaixa-api.herokuapp.com/api/diadesorte');
+    const list = (Array.isArray(arr) ? arr : []).map(normaliza).filter(Boolean).map(x => ({ c: x.c, n: x.n, ms: x.ms, d: x.d, p: x.p || undefined }));
+    if (list.length < 100) throw new Error('poucos dados');
+    const r = mergeDraws(list, true); abreRodada(); if (!r.corrigidos) toast(`${r.add} concursos adicionados`); render();
+  } catch (e) { toast('Não deu para baixar. Use a planilha da Caixa.'); }
+}
+const syncTxt = () => !S.sync ? 'Ainda não buscou.' : S.sync.ok ? `Última busca: ${new Date(S.sync.ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · fonte: ${esc(S.sync.src)}` : `Última tentativa falhou (${new Date(S.sync.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}). Sem internet ou a fonte está fora do ar.`;
+
+/* ================= previsão por consenso (NÃO é o resultado real) ================= */
+// cada estratégia ordena as 31 dezenas (1ª = 31 pts … 31ª = 1 pt); o voto vale 3, 2 ou 1 conforme a posição dela no ranking
+function consenso(h, sc = S.score) {
+  const temDados = VOTANTES.some(id => sc[id] && sc[id].js);
+  const ord = temDados ? ranking(sc).map(r => r.s.id).filter(id => VOTANTES.includes(id)) : VOTANTES;
+  const pesos = {}; ord.forEach((id, i) => pesos[id] = temDados ? 3 - i : 2);
+  const pts = Array(NUM + 1).fill(0);
+  for (const id of VOTANTES) {
+    const w = STRATS.find(s => s.id === id).w(h), rk = Array.from({ length: NUM }, (_, i) => i + 1).sort((a, b) => w[b] - w[a] || a - b);
+    rk.forEach((n, i) => { pts[n] += (NUM - i) * pesos[id]; });
+  }
+  const ordem = Array.from({ length: NUM }, (_, i) => i + 1).sort((a, b) => pts[b] - pts[a] || a - b);
+  return { pts, ordem, pesos, m: toMask(ordem.slice(0, SORT)), beirada: ordem.slice(SORT, SORT + 3) };
+}
+// a mesma votação para o Mês de Sorte: 1º mês = 12 pts … 12º = 1 pt
+function consensoMes(h, scm = S.scoreMes) {
+  const temDados = VOTANTES_M.some(id => scm[id] && scm[id].j);
+  const ord = temDados ? rankingMes(scm).map(r => r.s.id).filter(id => VOTANTES_M.includes(id)) : VOTANTES_M;
+  const pesos = {}; ord.forEach((id, i) => pesos[id] = temDados ? 3 - i : 2);
+  const pts = Array(13).fill(0);
+  for (const id of VOTANTES_M) {
+    const w = MSTRATS.find(s => s.id === id).w(h), rk = Array.from({ length: 12 }, (_, i) => i + 1).sort((a, b) => w[b] - w[a] || a - b);
+    rk.forEach((n, i) => { pts[n] += (12 - i) * pesos[id]; });
+  }
+  const ordem = Array.from({ length: 12 }, (_, i) => i + 1).sort((a, b) => pts[b] - pts[a] || a - b);
+  return { pts, ordem, pesos, mes: ordem[0], beirada: ordem.slice(1, 3) };
+}
+// 6ª estratégia: X dezenas da previsão + o resto vindo da beirada (mais chance) e das outras
+function amostraPrev(P) {
+  const fix = Math.min(6, Math.max(4, Math.trunc(S.cfg.prevFix || 5))), top = P.ordem.slice(0, SORT), resto = P.ordem.slice(SORT);
+  const pega = (arr, k, w) => arr.map(n => [Math.pow(Math.random(), 1 / w(n)), n]).sort((a, b) => b[0] - a[0]).slice(0, k).map(x => x[1]);
+  return toMask([...pega(top, fix, () => 1), ...pega(resto, SORT - fix, n => P.beirada.includes(n) ? 3 : 1)]);
+}
+function atualizaPrevisoes() {
+  if (!Array.isArray(S.prevs)) S.prevs = [];
+  let mudou = false; const dm = new Map(S.draws.map(d => [d.c, d]));
+  for (const p of S.prevs) if (p.hits == null && dm.has(p.c)) { const d = dm.get(p.c); p.hits = pop(p.m & toMask(d.n)); p.hm = p.mes === d.ms ? 1 : 0; mudou = true; }
+  const c = (S.draws.at(-1)?.c || 0) + 1;
+  if (S.draws.length >= 30 && !S.prevs.some(p => p.c === c) && concursoAberto().fechado !== c) {
+    const h = hist(), P = consenso(h), PM = consensoMes(h);
+    S.prevs.push({ c, ts: Date.now(), m: P.m, b: P.beirada, mes: PM.mes, bm: PM.beirada, pesos: P.pesos, pesosM: PM.pesos, hits: null, hm: null }); mudou = true;
+    if (S.prevs.length > 3000) S.prevs = S.prevs.slice(-3000);
+  }
+  if (mudou) save();
+}
+// veredito honesto pela margem da sorte: esperado E, desvio de um concurso SD; fmt formata a média
+function veredito(n, media, E = E_AC, SD = SD_AC, fmt = f2, oQue = 'a previsão acerta igual a um jogo qualquer') {
+  if (n < 30) return { txt: `Ainda é cedo: só ${n} previsões conferidas. Com menos de 30, qualquer média é sorte pura.`, cls: '' };
+  const mg = 2 * SD / Math.sqrt(n), lo = Math.max(0, E - mg), hi = E + mg;
+  if (media > hi) return { txt: `Acima do esperado: ${fmt(media)} com ${n} concursos (a sorte ficaria entre ${fmt(lo)} e ${fmt(hi)}). Vale acompanhar: pode ser um padrão ou uma boa fase.`, cls: 'pos' };
+  if (media < lo) return { txt: `Abaixo do esperado: ${fmt(media)} com ${n} concursos (a sorte ficaria entre ${fmt(lo)} e ${fmt(hi)}). Também acontece por azar.`, cls: 'neg' };
+  return { txt: `Dentro do esperado para a sorte: ${fmt(media)} com ${n} concursos (a sorte fica entre ${fmt(lo)} e ${fmt(hi)}). Ou seja, até agora ${oQue}.`, cls: '' };
+}
+function apostarPrev(st) {
+  const p = S.prevs.find(x => x.c === (S.draws.at(-1)?.c || 0) + 1); if (!p) return;
+  if (concursoAberto().fechado === p.c) return toast(`As apostas para o concurso ${p.c} já encerraram`);
+  const r = garanteRodada(), ja = r.lotes.flatMap(l => l.prev ? l.jogos.filter(j => j.m === p.m && j.ms === p.mes) : [])[0];
+  if (ja) {
+    // já existe: antes do resultado, dá para ir e voltar entre aposta e rascunho
+    if (ja.st === st) return toast(st === 'salvo' ? 'A previsão já está salva para apostar' : 'A previsão já está nos rascunhos');
+    if (st === 'salvo' && !checaLimite(S.cfg.preco, 'prev' + p.c)) return;
+    ja.st = st; r.preco = S.cfg.preco; recalc(r); save(); render(); return toast(st === 'salvo' ? 'Previsão passou de rascunho para aposta' : 'Previsão voltou para rascunho');
+  }
+  if (st === 'salvo' && !checaLimite(S.cfg.preco, 'prev' + p.c)) return;
+  r.lotes.push({ id: uid(), ts: Date.now(), strat: 'previsao', stratMes: 'aleat', prev: true, jogos: [{ m: p.m, ms: p.mes, st, sel: true }] }); r.mine = salvos(r); save(); render();
+  toast(st === 'salvo' ? 'Previsão salva para apostar' : 'Previsão guardada como rascunho');
+}
+const cor = t => `rgba(${Math.round(150 + 105 * t)},${Math.round(90 + 90 * t)},${Math.round(40 + 10 * t)},${.15 + .6 * t})`;
+function prevCard() {
+  atualizaPrevisoes();
+  const c = (S.draws.at(-1)?.c || 0) + 1, p = S.prevs.find(x => x.c === c), fechado = concursoAberto().fechado === c;
+  if (!p) return S.draws.length ? `<div class="card prevcard"><h2>🔮 Previsão</h2><p class="mu" style="margin:0">${fechado ? `O concurso ${c} já fechou e não tinha previsão trancada antes. A próxima previsão nasce quando o resultado chegar.` : 'Preciso de pelo menos 30 concursos no histórico para prever.'}</p></div>` : '';
+  const h = hist(), P = consenso(h), PM = consensoMes(h), mx = Math.max(...P.pts.slice(1)), mn = Math.min(...P.pts.slice(1));
+  const viva = S.prevs.filter(x => x.hits != null), nv = viva.length, mv = nv ? viva.reduce((a, x) => a + x.hits, 0) / nv : 0, V = veredito(nv, mv);
+  const tm = nv ? viva.reduce((a, x) => a + (x.hm || 0), 0) / nv : 0, VM = veredito(nv, tm, PMES, SD_MES, pct, 'a previsão do mês acerta igual a um chute');
+  const bt = S.bt && S.bt.prev, Vb = bt ? veredito(bt.n, bt.soma / bt.n) : null;
+  const cell = n => { const t = (P.pts[n] - mn) / ((mx - mn) || 1), on = p.m & (1 << (n - 1)); return `<div style="background:${cor(t)};${on ? 'outline:2px solid #dcc6ff' : ''}"><b>${pad(n)}</b><span>${Math.round(P.pts[n] / mx * 100)}%</span><span>${P.ordem.indexOf(n) + 1}º</span></div>`; };
+  const mxm = Math.max(...PM.pts.slice(1)), mnm = Math.min(...PM.pts.slice(1));
+  const cellM = n => { const t = (PM.pts[n] - mnm) / ((mxm - mnm) || 1); return `<div style="background:${cor(t)};${n === p.mes ? 'outline:2px solid #dcc6ff' : ''}"><b>${MES3(n)}</b><span>${PM.ordem.indexOf(n) + 1}º</span></div>`; };
+  return `<div class="card prevcard"><div class="row sp"><h2 style="margin:0">🔮 Previsão do concurso ${c}</h2><span class="pill pv">não é o resultado real</span></div>
+    <p class="mu" style="margin:8px 0 12px">É um palpite feito pela votação das estratégias. O sorteio de verdade não sabe dele: a chance de acertar é a mesma de qualquer jogo.</p>
+    <div class="balls prevballs">${toNums(p.m).map(n => `<span class="b">${pad(n)}</span>`).join('')}<span class="mes pv">📅 ${MESES[p.mes]}</span></div>
+    <h3>Na beirada</h3><div class="balls">${p.b.map(n => `<span class="b">${pad(n)}</span>`).join('')}${p.bm.length ? `<span class="mu" style="margin-left:6px">meses: ${p.bm.map(m => MESES[m]).join(', ')}</span>` : ''}</div>
+    <p class="mu" style="margin:10px 0 0">🔒 Travada em ${new Date(p.ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Não muda mais até o resultado sair.</p>
+    ${fechado ? `<div class="note" style="color:var(--warn)">⛔ Apostas encerradas: o concurso ${c} já fechou e o resultado ainda não saiu. A previsão continua valendo no placar.</div>` : `<div class="grid2" style="margin-top:12px"><button class="btn sm" onclick="apostarPrev('salvo')">Apostar a previsão</button><button class="btn sec sm" onclick="apostarPrev('rasc')">Guardar como rascunho</button></div>`}
+    <details style="margin-top:12px"><summary class="mu">▸ Mapa de força das 31 dezenas e dos 12 meses</summary><p class="mu">Quanto mais forte a cor, mais pontos fez na votação. % = pontos comparados com a 1ª colocada. As com contorno estão na previsão.</p><div class="heat">${Array.from({ length: NUM }, (_, i) => cell(i + 1)).join('')}</div><h3>Meses</h3><div class="heat m">${Array.from({ length: 12 }, (_, i) => cellM(i + 1)).join('')}</div></details>
+    <details style="margin-top:8px"><summary class="mu">▸ Quem votou e com que peso</summary><h3>Dezenas</h3>${VOTANTES.map(id => `<div class="row sp" style="padding:5px 0;border-top:1px solid var(--line)"><span>${SN(id)}</span><b>peso ${p.pesos[id] || 2}</b></div>`).join('')}<h3>Mês</h3>${VOTANTES_M.map(id => `<div class="row sp" style="padding:5px 0;border-top:1px solid var(--line)"><span>${SNM(id)}</span><b>peso ${p.pesosM[id] || 2}</b></div>`).join('')}<p class="mu">Peso 3 = a melhor das três no ranking, 2 = a do meio, 1 = a pior. Sem ranking ainda, todas valem 2.</p></details></div>
+  <div class="card"><h2>📈 Placar da previsão</h2>
+    <div class="stats"><div class="stat"><b>${nv}</b><span>conferidas</span></div><div class="stat"><b>${nv ? f2(mv) : '–'}</b><span>média de acertos</span></div><div class="stat"><b>${f2(E_AC)}</b><span>média da sorte</span></div></div>
+    <p class="${V.cls}" style="font-size:14px;margin:12px 0 0">${V.txt}</p>
+    ${(() => { const ps = prevStatus(), f3 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }); return ps.ok
+      ? `<div class="note" style="color:var(--ok)">🔓 A previsão provou ao vivo que acerta acima da sorte (${ps.n} previsões, média ${f3(ps.med)} &gt; ${f3(ps.lim)}). A estratégia "Em volta da previsão" já pode escolher seus jogos se liderar o ranking.</div>`
+      : `<div class="note">🔒 Para a previsão escolher seus jogos: tem <b>${Math.min(ps.n, PREV_MIN)} de ${PREV_MIN}</b> previsões conferidas${ps.n > PREV_MIN ? ` (${ps.n} no total)` : ''}; média hoje <b>${ps.n ? f3(ps.med) : '–'}</b>, precisa passar de <b>${f3(ps.lim)}</b>.</div>`; })()}
+    <h3>📅 Mês previsto</h3><div class="stats"><div class="stat"><b>${nv ? viva.reduce((a, x) => a + (x.hm || 0), 0) : '–'}</b><span>meses certos</span></div><div class="stat"><b>${nv ? pct(tm) : '–'}</b><span>taxa de acerto</span></div><div class="stat"><b>${pct(PMES)}</b><span>taxa da sorte</span></div></div>
+    <p class="${VM.cls}" style="font-size:14px;margin:10px 0 0">${VM.txt}</p>
+    ${bt ? `<h3>No teste com o passado (${bt.n} concursos)</h3><p style="font-size:14px;margin:0">Média ${f2(bt.soma / bt.n)} · fez 4+ em ${pct(bt.h4 / bt.n)} · melhor: ${bt.max} · pior: ${bt.min} · mês certo em ${pct(bt.mes / bt.n)}</p><p class="${Vb.cls}" style="font-size:13px;margin:6px 0 0">${Vb.txt}</p>` : `<p class="mu" style="margin:10px 0 0">Rode o teste em <b>Ranking</b> para ver como a previsão teria ido nos concursos passados.</p>`}
+    ${nv ? `<h3>Últimas previsões</h3>${viva.slice(-10).reverse().map(x => { const d = dmap().get(x.c); return `<details class="hist"><summary class="row sp"><span><b>#${x.c}</b></span><span><span class="pill ${x.hits >= 4 ? 'ok' : ''}">${x.hits} acertos</span> <span class="pill ${x.hm ? 'ok' : ''}">mês ${x.hm ? '✓' : '✗'}</span></span></summary><div style="margin-top:8px">${balls(x.m, d ? toMask(d.n) : 0, x.mes, d ? d.ms : 0)}</div></details>`; }).join('')}` : ''}</div>`;
+}
+/* ================= rodadas ================= */
+// concurso aberto para apostas: normalmente "último resultado + 1". Mas se a data do próximo sorteio (vinda da API) já passou
+// do horário de fechamento e o resultado ainda não chegou, as apostas vão para o concurso seguinte.
+// Fechamento: sorteio de segunda a sexta (21h) fecha às 20h do mesmo dia; sorteio de domingo (11h) fecha às 22h do sábado (véspera)
+const parseData = v => { const m = okData(v) && v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; };
+function horaFecha(d) { const f = new Date(d); if (d.getDay() === 0) { f.setDate(f.getDate() - 1); f.setHours(S.cfg.fechaVes, 0, 0, 0); } else f.setHours(S.cfg.fecha, 0, 0, 0); return f; }
+function concursoAberto() {
+  const prox = (S.draws.at(-1)?.c || 0) + 1, d = S.prox && S.prox.c === prox ? parseData(S.prox.d) : null;
+  if (d && Date.now() >= horaFecha(d).getTime()) return { c: prox + 1, fechado: prox };
+  return { c: prox, fechado: null };
+}
+// concurso já sorteado (ou com apostas encerradas): não dá mais para mexer nas apostas dele
+const encerrado = r => !!r.res || r.c < concursoAberto().c;
+const avisoEncerrado = r => toast(`As apostas para o concurso ${r.c} já encerraram`);
+// quando as apostas de um concurso fecham, os jogos gerados e não salvos viram rascunho (assim não somem das pastas)
+function fechaNovos() {
+  let mudou = false;
+  for (const r of S.rounds) if (!r.res && encerrado(r)) for (const l of (r.lotes || [])) for (const j of l.jogos) if (j.st === 'novo') { j.st = 'rasc'; mudou = true; }
+  if (mudou) save();
+}
+function rodadaAtual() { const { c } = concursoAberto(); return { c, r: S.rounds.find(x => x.c === c && !x.res) }; }
+function salvos(r) { return r.lotes.flatMap(l => l.jogos.filter(j => j.st === 'salvo').map(j => ({ m: j.m, ms: j.ms }))); }
+const findL = (rid, lid) => { const r = S.rounds.find(x => x.id === rid); return [r, r.lotes.find(l => l.id === lid)]; };
+// jogos "sombra" de cada estratégia (dezenas e mês), só para o ranking (sempre na quantidade padrão e antes do resultado)
+function sombras() { const h = hist(), shadow = {}, smes = {}; for (const s of STRATS) shadow[s.id] = gerar(h, s.id, S.cfg.jogos); for (const s of MSTRATS) smes[s.id] = gerarMes(h, s.id, S.cfg.jogos); return { shadow, smes }; }
+function garanteRodada() {
+  let { c, r } = rodadaAtual();
+  if (r) { if (!Object.keys(r.shadow || {}).length) { Object.assign(r, sombras()); r.strat = lider(); r.stratMes = liderMes(); } return r; }
+  r = { id: uid(), c, ts: Date.now(), strat: lider(), stratMes: liderMes(), ...sombras(), lotes: [], mine: [], preco: S.cfg.preco, res: null, resMs: null }; S.rounds.push(r); return r;
+}
+// rodada de qualquer concurso (teimosinha e jogos de fora); sombras só para o concurso atual
+function rodadaPara(c) {
+  if (c === rodadaAtual().c) return garanteRodada();
+  let r = S.rounds.find(x => x.c === c); if (r) return r;
+  r = { id: uid(), c, ts: Date.now(), strat: lider(), stratMes: liderMes(), shadow: {}, smes: {}, lotes: [], mine: [], preco: S.cfg.preco, res: null, resMs: null }; S.rounds.push(r); return r;
+}
+// cria a rodada do concurso aberto com os jogos sombra de todas as estratégias, mesmo sem jogos seus
+function abreRodada() { try { if (S.draws.length >= 30) { garanteRodada(); save(); } } catch (e) {} }
+function garanteSombras() { const { r } = rodadaAtual(); if (r && !Object.keys(r.shadow || {}).length && S.draws.length >= 30) { Object.assign(r, sombras()); save(); } }
+function recalc(r) {
+  r.mine = salvos(r);
+  if (r.res) { r.hits = r.mine.map(g => pop(g.m & r.res)); r.hm = r.mine.map(g => g.ms === r.resMs); r.premio = r.mine.reduce((a, g) => a + premioJogo(g.m, g.ms, r.res, r.resMs, r.c), 0); }
+}
+// limite de gasto do mês (pela data em que os jogos foram salvos)
+function gastoMes() {
+  const now = new Date(), y = now.getFullYear(), mo = now.getMonth(); let g = 0;
+  for (const r of S.rounds) for (const l of (r.lotes || [])) { const d = new Date(l.ts); if (d.getFullYear() === y && d.getMonth() === mo) g += l.jogos.filter(j => j.st === 'salvo').reduce((a, j) => a + custoJogo(j.m, r.preco || S.cfg.preco), 0); }
+  return g;
+}
+function checaLimite(custo, chave) {
+  const lim = S.cfg.limite || 0, g = gastoMes(); if (!lim || g + custo <= lim) return true;
+  if (UI.limOk === chave) { UI.limOk = null; return true; }
+  UI.limOk = chave; toast(`⚠️ Isso passa do seu limite do mês: ${brl(g + custo)} de ${brl(lim)}. Toque de novo para salvar mesmo assim.`, 6000); return false;
+}
+// quantidade pedida na tela: de 1 a 200 (vazio = a quantidade padrão de Ajustes)
+const qtdJogos = () => Math.min(200, Math.max(1, Math.trunc(+UI.qtd) || S.cfg.jogos || 2));
+function qtdLabel(el) { UI.qtd = +el.value; const k = qtdJogos(), b = document.getElementById('gbtn'); if (b) b.textContent = `Gerar ${k} jogo(s) · ${brl(k * S.cfg.preco)}` + (+el.value > 200 ? ' (máx. 200)' : ''); }
+function gerarMais() {
+  const h = hist(), k = qtdJogos(), sid = lider(), mid = liderMes(), r = garanteRodada();
+  const usados = r.lotes.flatMap(l => l.jogos.map(j => j.m));
+  const g = gerar(h, sid, k, usados);
+  if (!g.length) return toast('Não há mais jogos diferentes para gerar neste concurso com essa estratégia');
+  const ms = gerarMes(h, mid, g.length);
+  r.lotes.push({ id: uid(), ts: Date.now(), strat: sid, stratMes: mid, jogos: g.map((m, i) => ({ m, ms: ms[i], st: 'novo', sel: true })) });
+  save(); render();
+  if (g.length < k) toast(`Só deu para gerar ${g.length} de ${k} jogos diferentes com essa estratégia`, 4000);
+}
+function selJ(rid, lid, i) { const [, l] = findL(rid, lid); l.jogos[i].sel = !l.jogos[i].sel; save(); render(); }
+function selTodos(rid, lid, v) { const [, l] = findL(rid, lid); l.jogos.forEach(j => { if (j.st === 'novo') j.sel = v; }); save(); render(); }
+const TEIM = [1, 3, 6, 9, 12, 18, 24];
+function guardar(rid, lid, st) {
+  { const [r0] = findL(rid, lid); if (encerrado(r0)) { fechaNovos(); render(); return avisoEncerrado(r0); } }
+  const [r, l] = findL(rid, lid), marc = l.jogos.filter(j => j.st === 'novo' && j.sel), n = marc.length;
+  if (!n) return toast('Marque algum jogo');
+  const t = st === 'salvo' ? (UI.teim[lid] || 1) : 1, custo = marc.reduce((a, j) => a + custoJogo(j.m), 0);
+  if (st === 'salvo' && !checaLimite(custo * t, `l${lid}:${n}:${t}`)) return;
+  marc.forEach(j => j.st = st);
+  l.jogos = l.jogos.filter(j => j.st !== 'novo'); r.preco = S.cfg.preco;
+  if (t > 1) {
+    // teimosinha: a mesma aposta (dezenas e mês) nos próximos concursos, uma pasta para cada
+    l.teim = { g: l.id, i: 1, n: t };
+    for (let i = 2; i <= t; i++) { const r2 = rodadaPara(r.c + i - 1); r2.preco = S.cfg.preco; r2.lotes.push({ id: uid(), ts: l.ts, strat: l.strat, stratMes: l.stratMes, prev: !!l.prev, teim: { g: l.id, i, n: t }, jogos: marc.map(j => ({ m: j.m, ms: j.ms, st: 'salvo', sel: true })) }); recalc(r2); }
+  }
+  recalc(r); save(); render();
+  toast(st === 'salvo' ? (t > 1 ? `🔁 Teimosinha: ${n} jogo(s) × ${t} concursos (${r.c} a ${r.c + t - 1}) · ${brl(custo * t)}` : `${n} jogo(s) salvo(s) na pasta`) : `${n} rascunho(s) guardado(s) na pasta`, t > 1 ? 4000 : 2200);
+}
+// jogos feitos fora do app: um por linha, de 7 a 15 dezenas + o mês ("nov", "novembro" ou "mês 11"). "Jogo 1: ..." também funciona
+function parseFora(t, msPad) {
+  const ok = [], bad = [];
+  String(t || '').split(/\r?\n/).forEach((ln, i) => {
+    let x = ln.replace(/^\s*jogo\s*\d*\s*[:.)\-]/i, ''); if (!x.trim()) return;
+    let ms = null; const mm = x.match(/m[eê]s(?:\s*d[ae]\s*sorte)?\s*[:=]?\s*(\d{1,2})\b/i);
+    if (mm) { ms = parseMes(+mm[1]); x = x.replace(mm[0], ' '); }
+    if (!ms) ms = (x.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).map(parseMes).find(Boolean) || null;
+    x = x.replace(/[A-Za-zÀ-ÿ]+/g, ' ');
+    const ns = (x.match(/\d+/g) || []).map(Number), u = [...new Set(ns)].filter(n => n >= 1 && n <= NUM);
+    if (!ms) ms = msPad || null;
+    if (u.length >= 7 && u.length <= 15 && ns.length === u.length && ms) { const m = toMask(u); if (!ok.some(o => o.m === m && o.ms === ms)) ok.push({ m, ms }); }
+    else bad.push({ i: i + 1, n: u.length, semMes: !ms });
+  });
+  return { ok, bad };
+}
+function foraInfo() {
+  const e = $('#foraInfo'); if (!e) return; const { ok, bad } = parseFora(UI.foraT, UI.foraMs);
+  const custo = ok.reduce((a, g) => a + custoJogo(g.m), 0);
+  e.textContent = !ok.length && !bad.length ? 'Cole os jogos acima.' : `✅ ${ok.length} jogo(s) válido(s)${ok.length ? ` · ${brl(custo)}` : ''}` + (bad.length ? ` · ⚠️ ignorado(s): ${bad.slice(0, 5).map(b => `linha ${b.i} (${b.n < 7 || b.n > 15 ? b.n + ' dezenas' : 'sem mês'})`).join(', ')}${bad.length > 5 ? '…' : ''}` : '');
+}
+function salvarFora(st) {
+  const c = Math.trunc(+($('#foraC') || {}).value || 0), { ok } = parseFora(UI.foraT, UI.foraMs);
+  if (!(c > 0)) return toast('Informe o concurso'); if (!ok.length) return toast('Nenhum jogo válido (de 7 a 15 dezenas e o mês em cada linha)');
+  const custo = ok.reduce((a, g) => a + custoJogo(g.m), 0);
+  if (st === 'salvo' && !checaLimite(custo, `fora:${c}:${ok.length}`)) return;
+  const r = rodadaPara(c), d = dmap().get(c); r.preco = S.cfg.preco;
+  r.lotes.push({ id: uid(), ts: Date.now(), strat: 'padrao', stratMes: 'aleat', fora: true, jogos: ok.map(g => ({ m: g.m, ms: g.ms, st, sel: true })) });
+  if (d && !r.res) aplicaResultado(r, toMask(d.n), d.ms); else recalc(r);
+  UI.foraT = ''; save(); render();
+  if (d) { const dm = toMask(d.n), hs = ok.map(g => pop(g.m & dm)), pr = ok.reduce((a, g) => a + premioJogo(g.m, g.ms, dm, d.ms, c), 0), mc = ok.some(g => g.ms === d.ms); toast(`Conferido na hora: melhor jogo ${Math.max(...hs)} acertos${mc ? ' · acertou o mês' : ''}${pr ? ' · ' + (st === 'salvo' ? 'prêmio ' : 'teria ganho ') + brl(pr) : ''}`, 4000); }
+  else toast(`${ok.length} jogo(s) ${st === 'salvo' ? 'salvo(s)' : 'guardado(s) como rascunho'} no concurso ${c}`);
+}
+function descartarL(rid, lid) { const [r, l] = findL(rid, lid); l.jogos = l.jogos.filter(j => j.st !== 'novo'); if (!l.jogos.length) r.lotes = r.lotes.filter(x => x !== l); save(); render(); }
+function apagarPasta(rid, lid) {
+  if (UI.apagar !== lid) { UI.apagar = lid; toast('Toque de novo em "Apagar pasta" para confirmar'); return; }
+  const [r, l] = findL(rid, lid); r.lotes = r.lotes.filter(x => x !== l); recalc(r);
+  UI.apagar = null; save(); render(); toast('Pasta apagada');
+}
+function aplicaResultado(r, m, ms) {
+  if (r.lotes) r.lotes.forEach(l => l.jogos.forEach(j => { if (j.st === 'novo') j.st = 'rasc'; }));
+  r.res = m; r.resMs = ms; recalc(r);
+  for (const sid in r.shadow) { S.score[sid] = S.score[sid] || emptySc(); for (const g of r.shadow[sid]) acc(S.score[sid], pop(g & m)); }
+  for (const mid in (r.smes || {})) { S.scoreMes[mid] = S.scoreMes[mid] || emptyScm(); for (const x of r.smes[mid]) accM(S.scoreMes[mid], x === ms); }
+}
+function conferir(c, nums, ms) {
+  if (!(c > 0) || nums.length !== SORT || !ms) return toast('Preciso do concurso, das 7 dezenas e do mês');
+  const m = toMask(nums);
+  if (!S.draws.some(d => d.c === c)) { S.draws.push({ c, n: nums.slice().sort((a, b) => a - b), ms }); S.draws.sort((a, b) => a.c - b.c); _DMv++; }
+  const r = S.rounds.find(r => r.c === c && !r.res);
+  if (r) aplicaResultado(r, m, ms);
+  save(); UI.sel = new Set(); UI.selMes = null; UI.ultimo = r ? r.id : null; UI.ultimoC = c; render();
+  toast(!r ? 'Resultado salvo no histórico' : !r.mine.length ? 'Conferido (você não tinha jogos salvos)' : r.premio ? `Premiado! ${brl(r.premio)}` : 'Conferido. Sem prêmio dessa vez');
+}
+function placar() {
+  let gasto = 0, ganho = 0, prem = 0, n = 0;
+  for (const r of S.rounds) if (r.res && r.mine.length) { n++; gasto += r.mine.reduce((a, g) => a + custoJogo(g.m, r.preco || S.cfg.preco), 0); ganho += r.premio; if (r.premio) prem++; }
+  return { gasto, ganho, saldo: ganho - gasto, prem, n };
+}
+
+/* ================= teste com o passado ================= */
+async function backtest(K, k, auto) {
+  if (UI.bt) return false;
+  const D = S.draws, N = D.length; K = Math.min(K, N - 50); if (K < 10) { if (!auto) toast('Preciso de pelo menos 60 concursos'); return false; }
+  UI.bt = { run: true, p: 0 }; render();
+  const h = new Hist(); for (let i = 0; i < N - K; i++) h.add(D[i].n, D[i].ms);
+  const sc = {}, scm = {}, pv = { n: 0, soma: 0, h4: 0, max: 0, min: SORT, mes: 0 };
+  STRATS.forEach(s => sc[s.id] = emptySc()); MSTRATS.forEach(s => scm[s.id] = emptyScm());
+  for (let i = N - K; i < N; i++) {
+    const dm = toMask(D[i].n), ms = D[i].ms;
+    const P = consenso(h, sc), hp = pop(P.m & dm); pv.n++; pv.soma += hp; if (hp >= 4) pv.h4++; pv.max = Math.max(pv.max, hp); pv.min = Math.min(pv.min, hp);
+    if (consensoMes(h, scm).mes === ms) pv.mes++;
+    for (const s of STRATS) for (const g of gerar(h, s.id, k, [], sc)) acc(sc[s.id], pop(g & dm));
+    for (const s of MSTRATS) for (const x of gerarMes(h, s.id, k)) accM(scm[s.id], x === ms);
+    h.add(D[i].n, ms);
+    if (i % 10 === 0) { UI.bt.p = (i - (N - K)) / K; const b = $('#btp'); if (b) b.style.width = pct(UI.bt.p); await sleep(); }
+  }
+  S.bt = { K, k, ts: Date.now(), sc, scm, prev: pv, de: D[N - K].c, ate: D[N - 1].c }; save(); UI.bt = null; render(); if (!auto) toast('Teste concluído'); return true;
+}
+// calibração automática: uma única vez, quando há 300+ concursos e o ranking está vazio
+async function calibrar() {
+  if (S.calib || UI.bt || S.draws.length < 300) return;
+  if (STRATS.some(s => S.score[s.id] && S.score[s.id].js)) return;
+  const K = Math.min(1000, S.draws.length - 50);
+  toast('⏳ Calibrando o ranking com o passado…', 4000);
+  if (!(await backtest(K, 10, true))) return;
+  S.score = JSON.parse(JSON.stringify(S.bt.sc)); S.scoreMes = JSON.parse(JSON.stringify(S.bt.scm || {})); S.calib = { n: S.bt.K, ts: Date.now() }; save(); render();
+  toast(`✅ Ranking calibrado automaticamente com ${S.bt.K} concursos`, 4000);
+}
+
+/* ================= interface ================= */
+const UI = { op: {}, sim: {}, teim: {}, jsub: 'gerar', foraT: '', foraMs: null, tab: 'jogar', sel: new Set(), selMes: null, ultimo: null, numJ: 'todos', bt: null };
+const ICONS = {
+  jogar: '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z"/>',
+  salvos: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+  resultado: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  ranking: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
+  numeros: '<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+  ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
+};
+const TABS = [['jogar', 'Jogar'], ['salvos', 'Salvos'], ['resultado', 'Resultado'], ['ranking', 'Ranking'], ['numeros', 'Números'], ['ajustes', 'Ajustes']];
+function nav() { $('#nav').innerHTML = TABS.map(([id, n]) => `<button class="${UI.tab === id ? 'on' : ''}" onclick="go('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>${n}</button>`).join(''); }
+// botão voltar do celular: cada aba entra no histórico; voltar leva à aba anterior e, na aba Jogar, fecha o app
+const ABAS = ['jogar', 'salvos', 'resultado', 'ranking', 'numeros', 'ajustes', 'ajuda'];
+function go(t, doVoltar) {
+  if (!doVoltar && t !== UI.tab) {
+    try { const n = history.state?.n || 0; if (t === 'jogar') { if (n) { history.go(-n); return; } } else history.pushState({ n: n + 1 }, '', '#' + t); } catch (e) { /* prévia/iframe sem histórico: só troca a aba */ }
+  }
+  UI.tab = t; render(); scrollTo(0, 0);
+}
+addEventListener('popstate', () => { const t = location.hash.slice(1); go(ABAS.includes(t) ? t : 'jogar', true); });
+// dezenas (verde = acertou) + o Mês de Sorte (verde = acertou o mês)
+const balls = (m, hit = 0, ms = 0, hitMs = 0) => `<div class="balls">${toNums(m).map(n => `<span class="b ${hit ? (hit & (1 << (n - 1)) ? 'hit' : '') : 'on'}">${pad(n)}</span>`).join('')}${ms ? `<span class="mes ${hitMs && ms === hitMs ? 'hit' : ''}">📅 ${MESES[ms]}</span>` : ''}</div>`;
+const gameTxt = gs => gs.map((g, i) => `Jogo ${i + 1}: ${toNums(g.m).map(pad).join(' ')} · Mês: ${MESES[g.ms]}`).join('\n');
+const qtdDz = m => { const n = pop(m); return n > SORT ? ` · ${n} dezenas = ${nApostas(m)} apostas` : ''; };
+async function copiar(t) { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch (e) { toast('Não deu para copiar'); } }
+
+function vJogar() {
+  if (!S.draws.length) return `<div class="card"><h2>Bem-vindo 👋</h2>
+    <p class="mu">Para começar, o app precisa do histórico de sorteios.</p>
+    <ol class="steps"><li>Em <b>Ajustes</b>, toque em <b>Baixar histórico completo</b>. Se não der, no site da Caixa abra o Dia de Sorte, toque em <b>Download de resultados</b> e importe a planilha em <b>Ajustes → Importar planilha</b>.</li><li>Volte aqui e toque em <b>Gerar jogos</b>.</li></ol>
+    <a href="https://loterias.caixa.gov.br/Paginas/Dia-de-Sorte.aspx" target="_blank" rel="noopener">Abrir site da Caixa</a>
+    <div style="margin-top:14px"><button class="btn" onclick="go('ajustes')">Ir para Ajustes</button></div></div>`;
+  const { c, r } = rodadaAtual(), p = placar(), sid = lider(), mid = liderMes(), qtd = qtdJogos(), lim = S.cfg.limite || 0, gm = gastoMes();
+  const mes = new Date().toLocaleDateString('pt-BR', { month: 'long' });
+  let h = `<div class="card gastobox"><div class="row sp"><span class="mu">Gasto em ${mes}</span><b class="${lim && gm > lim ? 'neg' : ''}">${brl(gm)}${lim ? ` <span class="mu">de ${brl(lim)}</span>` : ''}</b></div>
+    ${lim ? `<div class="bar" style="margin-top:8px"><i class="${gm > lim ? 'over' : gm > lim * .8 ? 'quase' : ''}" style="width:${Math.min(100, gm / lim * 100)}%"></i></div>` : `<p class="mu" style="margin:4px 0 0;font-size:12px">Defina um limite por mês em Ajustes, se quiser.</p>`}</div>`;
+  h += `<div class="card"><div class="seg"><button class="${UI.jsub !== 'fora' ? 'on' : ''}" onclick="UI.jsub='gerar';render()">🎲 Gerar</button><button class="${UI.jsub === 'fora' ? 'on' : ''}" onclick="UI.jsub='fora';render()">📥 De fora</button></div>`;
+  if (UI.jsub === 'fora') {
+    h += `<p class="mu" style="margin-top:0">Cole jogos feitos fora do app (na lotérica, no app da Caixa, de um bolão…). Um jogo por linha, com 7 a 15 dezenas e o mês (ex.: "nov", "novembro" ou "mês 11").</p>
+      <label class="f">Concurso</label><input id="foraC" type="number" inputmode="numeric" min="1" value="${UI.foraC || c}" oninput="UI.foraC=+this.value">
+      <label class="f">Jogos (um por linha)</label><textarea id="foraT" placeholder="01 05 09 14 22 27 30 novembro&#10;Jogo 2: 02 04 06 11 18 25 31 mês 3" oninput="UI.foraT=this.value;foraInfo()">${esc(UI.foraT)}</textarea>
+      <label class="f">Mês para as linhas sem mês</label><select onchange="UI.foraMs=+this.value||null;foraInfo()"><option value="">nenhum (ignora a linha)</option>${MESES.slice(1).map((n, i) => `<option value="${i + 1}" ${UI.foraMs === i + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <p class="mu" id="foraInfo" style="margin:8px 0 0">Cole os jogos acima.</p>
+      <button class="btn" style="margin-top:12px" onclick="salvarFora('salvo')">Salvar como apostados</button>
+      <button class="btn sec" style="margin-top:8px" onclick="salvarFora('rasc')">Guardar como rascunho</button>
+      <p class="mu" style="margin:10px 0 0;font-size:12.5px">Se o resultado desse concurso já existir, o app confere na hora. Jogo com mais de 7 dezenas vale várias apostas (8 dezenas = 8, 9 = 36…).</p></div>`;
+    setTimeout(foraInfo, 0);
+  } else {
+    const fch = concursoAberto().fechado;
+    if (fch) h += `<div class="note" style="margin:0 0 12px;color:var(--warn)">⏰ As apostas do concurso ${fch} já fecharam e o resultado ainda não saiu. Os jogos gerados agora vão para o ${c}.</div>`;
+    h += `<div class="row sp"><h2 style="margin:0">Concurso ${c}</h2><span class="row" style="gap:4px"><span class="pill ac">${SN(sid)}</span><span class="pill ac">📅 ${SNM(mid)}</span></span></div>
+    ${S.prox && S.prox.c === c && S.prox.d ? `<p style="margin:6px 0 0">📅 Sorteio em <b>${esc(S.prox.d)}</b></p>` : ''}
+    <p class="mu" style="margin:6px 0 12px">Estratégias escolhidas automaticamente: as que lideram o ranking das dezenas e o do mês. Cada jogo tem 7 dezenas e o seu Mês de Sorte.</p>
+    ${UI.bt ? `<div class="note" style="margin:0 0 10px">⏳ Calibrando o ranking com o passado… aguarde um pouco.</div>` : ''}
+    <label class="f">Quantos jogos gerar</label><div class="row" style="flex-wrap:nowrap"><input type="number" inputmode="numeric" min="1" max="200" value="${qtd}" style="width:90px" oninput="qtdLabel(this)">
+    <button class="btn" id="gbtn" onclick="gerarMais()">Gerar ${qtd} jogo(s) · ${brl(qtd * S.cfg.preco)}</button></div>`;
+    const novos = r ? r.lotes.filter(l => l.jogos.some(j => j.st === 'novo')) : [];
+    for (const l of novos) {
+      const js = l.jogos.map((j, i) => [j, i]).filter(([j]) => j.st === 'novo'), sel = js.filter(([j]) => j.sel), nSel = sel.length, t = UI.teim[l.id] || 1, custo = sel.reduce((a, [j]) => a + custoJogo(j.m), 0);
+      h += `<div class="lote"><div class="row sp"><b>Gerados às ${new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b><span><button class="lnk" onclick="selTodos(${r.id},${l.id},true)">marcar todos</button> · <button class="lnk" onclick="selTodos(${r.id},${l.id},false)">nenhum</button></span></div>
+      ${js.map(([j, i], n) => `<div class="game cand ${j.sel ? 'sel' : ''}" onclick="selJ(${r.id},${l.id},${i})"><div class="lbl"><span>${j.sel ? '☑' : '☐'} Jogo ${n + 1}</span></div>${balls(j.m, 0, j.ms)}</div>`).join('')}
+      ${contaHonesta(nSel, t)}
+      <label class="f">🔁 Teimosinha (repetir a aposta)</label><select onchange="UI.teim[${l.id}]=+this.value;render()">${TEIM.map(v => `<option value="${v}" ${v === t ? 'selected' : ''}>${v === 1 ? 'Só este concurso' : `${v} concursos (${c} a ${c + v - 1})`}</option>`).join('')}</select>
+      <button class="btn" style="margin-top:10px" ${nSel ? '' : 'disabled'} onclick="guardar(${r.id},${l.id},'salvo')">Salvar ${nSel} para apostar · ${brl(custo * t)}${t > 1 ? ` (🔁 ${t}×)` : ''}</button>
+      <div class="grid2" style="margin-top:8px"><button class="btn sec" ${nSel ? '' : 'disabled'} onclick="guardar(${r.id},${l.id},'rasc')">Guardar como rascunho</button><button class="btn sec" onclick="descartarL(${r.id},${l.id})">Descartar</button></div></div>`;
+    }
+    if (r) { const sv = salvos(r).length, rs = r.lotes.reduce((a, l) => a + l.jogos.filter(j => j.st === 'rasc').length, 0), np = r.lotes.filter(l => l.jogos.some(j => j.st !== 'novo')).length;
+      if (np) h += `<div class="row sp" style="margin-top:14px"><span class="mu">Concurso ${c}: <b style="color:var(--tx)">${sv}</b> para apostar · ${rs} rascunho(s) em ${np} pasta(s)</span><button class="btn sec sm" onclick="go('salvos')">Ver pastas</button></div>`; }
+    h += `</div>`;
+  }
+  h += `<div class="card"><h2>Meu placar</h2><div class="stats">
+    <div class="stat"><b>${brl(p.gasto)}</b><span>gasto</span></div>
+    <div class="stat"><b>${brl(p.ganho)}</b><span>ganho</span></div>
+    <div class="stat"><b class="${p.saldo >= 0 ? 'pos' : 'neg'}">${brl(p.saldo)}</b><span>saldo</span></div></div>
+    <p class="mu" style="margin:10px 0 0">${p.n} concurso(s) apostado(s) · premiado em ${p.prem}</p>
+    <details style="margin-top:12px" ${UI.stOpen ? 'open' : ''} ontoggle="UI.stOpen=this.open"><summary class="mu">▸ 📊 Minhas estatísticas</summary>${minhasStats()}</details></div>`;
+  return h;
+}
+// conta honesta: chance de pelo menos um prêmio (4+ acertos ou o mês) e retorno médio por aposta
+function contaHonesta(n, t = 1) {
+  const ev = [4, 5, 6, 7].reduce((a, k) => a + PROB[k] * prizeEst(k), 0) + PMES * prizeEst('m'), pr = S.cfg.preco || 2.5;
+  if (!n) return `<div class="conta">🧮 Marque jogos para ver a conta honesta.</div>`;
+  const p1 = 1 - Math.pow(1 - PANY, n), pt = 1 - Math.pow(1 - PANY, n * t), pd = 1 - Math.pow(1 - P4, n);
+  return `<div class="conta">🧮 <b>Conta honesta:</b> com ${n} jogo(s), a chance de pelo menos um prêmio neste concurso é <b>≈ ${pct(p1)}</b>${t > 1 ? `, e em ${t} concursos ≈ ${pct(pt)}` : ''}. Sem contar o mês (que só devolve o valor da aposta), a chance de fazer 4+ acertos é ≈ ${pct(pd)}. Em média, cada aposta de ${brl(pr)} devolve <b>${brl(ev)}</b> em prêmios (${pct(ev / pr)}). <span class="mu">Os jogos não são independentes, então a chance é aproximada.</span></div>`;
+}
+// estatísticas pessoais: só jogos salvos para apostar e já conferidos (a média de acertos conta só os jogos de 7 dezenas)
+function minhasStats() {
+  const hs = [], hm = [], anos = {}, dm = dmap(); let best = null;
+  for (const r of S.rounds) if (r.res && r.mine.length) {
+    const d = dm.get(r.c), ano = d && d.d ? d.d.slice(6) : String(new Date(r.ts).getFullYear()), a = anos[ano] = anos[ano] || { g: 0, w: 0, n: 0 };
+    a.g += r.mine.reduce((x, g) => x + custoJogo(g.m, r.preco || S.cfg.preco), 0); a.w += r.premio || 0; a.n++;
+    r.mine.forEach((g, i) => { if (pop(g.m) !== SORT) return; const x = r.hits[i]; hs.push(x); hm.push(r.hm[i] ? 1 : 0); if (!best || x > best.x) best = { x, c: r.c }; });
+  }
+  const n = hs.length; if (!n) return `<p class="mu">Ainda sem jogos conferidos. Salve jogos para apostar e espere o resultado.</p>`;
+  const med = hs.reduce((a, b) => a + b, 0) / n, mg = 2 * SD_AC / Math.sqrt(n), f1 = v => v === 0 ? '0' : v < 0.01 ? '< 0,01' : v.toLocaleString('pt-BR', { maximumFractionDigits: v < 1 ? 2 : 1 });
+  const cont = k => hs.filter(x => x === k).length, faixa = [4, 5, 6, 7], nm = hm.reduce((a, b) => a + b, 0);
+  const ver = n < 30 ? 'Ainda são poucos jogos para comparar.' : med > E_AC + mg ? 'Acima do que a sorte costuma dar.' : med < E_AC - mg ? 'Abaixo do que a sorte costuma dar.' : 'Dentro do esperado para a sorte.';
+  return `<div class="stats" style="margin-top:10px"><div class="stat"><b>${n}</b><span>jogos conferidos</span></div><div class="stat"><b>${f2(med)}</b><span>média (esperado ${f2(E_AC)})</span></div><div class="stat"><b>${best.x}</b><span>melhor marca (#${best.c})</span></div></div>
+    <p class="mu" style="margin:8px 0 0;font-size:12.5px">${ver}</p>
+    <table class="tb"><tr><th>Faixa</th><th>Você fez</th><th>Esperado</th></tr>${faixa.map(k => `<tr><td>${k} acertos</td><td><b>${cont(k)}</b></td><td>${f1(n * PROB[k])}</td></tr>`).join('')}
+    <tr><td><b>4+</b></td><td><b>${hs.filter(x => x >= 4).length}</b></td><td>${f1(n * P4)}</td></tr><tr><td>📅 Mês</td><td><b>${nm}</b></td><td>${f1(n * PMES)}</td></tr></table>
+    <table class="tb"><tr><th>Ano</th><th>Gasto</th><th>Ganho</th><th>Saldo</th></tr>${Object.keys(anos).sort().reverse().map(y => { const a = anos[y]; return `<tr><td>${esc(y)}</td><td>${brl(a.g)}</td><td>${brl(a.w)}</td><td class="${a.w - a.g >= 0 ? 'pos' : 'neg'}">${brl(a.w - a.g)}</td></tr>`; }).join('')}</table>`;
+}
+
+function vAjuda() {
+  const sec = (t, b, open) => `<details class="card" ${open ? 'open' : ''}><summary><h2 style="margin:0">${t}</h2></summary><div class="ajuda">${b}</div></details>`;
+  const ex = t => `<div class="exemplo">💬 <b>Exemplo:</b> ${t}</div>`;
+  return `<div class="card"><h2>Como o app funciona</h2><p class="mu" style="margin:0">Toque em cada tópico para abrir. Tudo explicado com exemplos. Para voltar, use o botão voltar ou as abas lá embaixo.</p></div>` +
+  sec('🎱 Primeiro: como funciona o Dia de Sorte', `<p>Existem 31 bolinhas, numeradas de 01 a 31 (como os dias de um mês). Em cada sorteio saem <b>7</b>, e também sai <b>1 Mês de Sorte</b>, de janeiro a dezembro.</p>
+    <p>Você escolhe 7 números e 1 mês. Ganha se acertar <b>4, 5, 6 ou 7</b> números. E ganha também se acertar o <b>mês</b>, mesmo errando os números: são dois prêmios separados.</p>
+    ${ex('saíram 03, 08, 12, 19, 22, 27, 30 e o mês Novembro. Seu jogo tinha 03, 12, 22 e 30 (4 acertos) e o mês Novembro. Você ganha o prêmio de 4 acertos <b>e</b> o do mês.')}
+    <p>As bolinhas <b>não têm memória</b>. Elas não sabem o que saiu ontem. É como jogar uma moeda: se deu cara 5 vezes seguidas, a próxima continua sendo 50% cara e 50% coroa.</p>`, true) +
+  sec('🔁 O dia a dia no app', `<ol class="steps"><li>Na aba <b>Jogar</b>, escolha quantos jogos quer e toque em <b>Gerar</b>. Cada jogo vem com 7 dezenas e um mês.</li><li>Toque nos jogos para marcar e escolha: <b>Salvar para apostar</b> (conta no seu gasto) ou <b>Guardar como rascunho</b> (só para ver depois como teria ido).</li><li>Copie ou compartilhe a imagem e faça a aposta na lotérica ou no app da Caixa.</li><li>Depois do sorteio, o app busca o resultado sozinho e confere tudo. Se não conseguir, digite na aba <b>Resultado</b>.</li></ol>
+    ${ex('você gera 5 jogos, salva 2 para apostar e guarda 3 como rascunho. Se um rascunho fizer 4 acertos, a pasta mostra "💡 você poderia ter ganho R$ 5,00".')}`) +
+  sec('🧠 As 6 estratégias das dezenas (os "jogadores")', `<p>Pense em 6 amigos que escolhem números cada um do seu jeito:</p>
+    <p>🎲 <b>Aleatório puro:</b> escolhe de olhos fechados. Serve de comparação: se alguém não ganhar dele, não está ajudando.</p>
+    <p>📐 <b>Padrões típicos:</b> também escolhe ao acaso, mas joga fora jogos "esquisitos".</p>
+    <p>🔥 <b>Mais sorteados:</b> prefere os números que mais saíram desde o primeiro sorteio.</p>
+    <p>⚡ <b>Quentes recentes:</b> prefere os que mais saíram nos últimos ${S.cfg.janela} concursos.</p>
+    <p>⏳ <b>Atrasados:</b> prefere os que estão há mais tempo sem sair. ${ex('se o 07 não sai há 15 concursos, o Atrasados gosta muito dele.')}</p>
+    <p>🔮 <b>Em volta da previsão:</b> usa ${S.cfg.prevFix || 5} das 7 dezenas da previsão em cada jogo e completa com as da "beirada" e outras. Fica <b>em observação</b>: só pode escolher seus jogos depois que a previsão provar, ao vivo, que acerta acima da sorte.</p>`) +
+  sec('📅 O Mês de Sorte e as 4 estratégias do mês', `<p>O mês é um sorteio à parte: 1 mês entre 12. Por isso ele tem a <b>sua própria corrida</b>, separada das dezenas:</p>
+    <p>🎲 <b>Mês aleatório:</b> o controle, escolhe de olhos fechados.</p><p>🔥 <b>Mês mais sorteado:</b> prefere os meses que mais saíram na história.</p><p>⚡ <b>Mês quente recente:</b> prefere os que mais saíram nos últimos ${S.cfg.janela} concursos.</p><p>⏳ <b>Mês atrasado:</b> prefere os que estão há mais tempo sem sair.</p>
+    <p>Quem lidera a corrida do mês escolhe o mês dos seus jogos. Cada jogo ganha um mês sorteado com o "gosto" da líder, então jogos diferentes podem ter meses diferentes.</p>
+    ${ex('a líder do mês é o Mês atrasado, e Março não sai há 30 concursos. Março tem mais chance de aparecer nos seus jogos, mas outros meses também aparecem.')}
+    <p><b>O número mágico do mês é 8,3%</b> (1 em 12). Qualquer chute acerta o mês, em média, 1 vez a cada 12 concursos.</p>`) +
+  sec('📐 O que são os filtros de padrão', `<p>O app olhou todos os sorteios e viu como eles costumam ser. Jogos muito diferentes disso são descartados.</p>
+    ${ex('quase sempre saem entre 2 e 5 números pares. Um jogo com os 7 números pares é "esquisito", então o filtro joga fora.')}
+    <p>Ele olha 5 coisas: quantos pares, a soma das dezenas, quantas <b>sequências</b> (números vizinhos, tipo 14 e 15), quantos primos e quantos repetem do sorteio anterior.</p>
+    <p>A aba <b>Números</b> mostra as faixas que o app usa, calculadas com os sorteios de verdade.</p>
+    <p>⚠️ O filtro não aumenta a chance. Ele só evita jogos que ninguém costuma ver sair.</p>`) +
+  sec('🏆 O ranking e a média de acertos', `<p>O ranking é uma <b>corrida</b> entre as estratégias. Quem acerta mais números, em média, fica na frente.</p>
+    ${ex('a estratégia fez 3 jogos: um acertou 1, outro 2 e outro 3. A média é (1 + 2 + 3) ÷ 3 = <b>2 acertos por jogo</b>.')}
+    <p>Por que média de acertos e não dinheiro? Porque um único jogo de 7 acertos vale milhões. Se contasse dinheiro, um golpe de sorte deixaria uma estratégia em 1º para sempre. A média conta <b>todos</b> os jogos, inclusive os de 6 e 7, sem exagero.</p>
+    <p><b>O número mágico é ${f2(E_AC)}.</b> Escolhendo 7 de 31 números, qualquer jogo acerta em média 7 × 7 ÷ 31 ≈ 1,58, até de olhos fechados. Só é interessante quem fica acima disso por muito tempo.</p>
+    <p>O mês tem a sua corrida separada, pela <b>taxa de acerto do mês</b> (esperado 8,3%).</p>`) +
+  sec('🚦 Como o ranking escolhe seus jogos', `<p>Quando você toca em <b>Gerar</b>, a estratégia mais bem colocada no ranking das dezenas escolhe as dezenas, e a líder do mês escolhe o mês. Os controles (aleatórios) nunca podem ser líderes, e a Em volta da previsão só pode depois de liberada (veja "🔒 A trava da previsão").</p>
+    <p><b>O "freio":</b> para não trocar de líder por sorte, o app finge que cada estratégia já fez 300 jogos com a média de todas. Assim, quem acabou de começar fica no meio do pelotão.</p>
+    ${ex('uma estratégia fez 2 jogos com 5 acertos. Sem o freio, ela viraria líder na hora, por pura sorte. Com o freio, ela sobe só um pouquinho e precisa continuar indo bem.')}
+    <p><b>Os jogos "sombra":</b> para cada concurso, cada estratégia (das dezenas e do mês) faz os jogos dela escondido. Quando sai o resultado, o app confere todos. Por isso o ranking anda mesmo com as estratégias que você não usou.</p>`) +
+  sec('⏪ O teste com o passado (máquina do tempo)', `<p>O app volta no tempo e finge que está jogando, concurso por concurso, <b>sem saber o futuro</b>.</p>
+    ${ex('para testar o concurso 1300, o app só olha os sorteios até o 1299. Cada estratégia faz seus jogos e escolhe seus meses, o app confere com o resultado real do 1300, e só então o 1300 entra no histórico. Aí ele vai para o 1301, e assim por diante.')}
+    <p>É como fazer uma prova sem poder ver as respostas. Depois, <b>Usar como ponto de partida</b> transforma esse resultado no ranking (dezenas e mês).</p>`) +
+  sec('🔮 A previsão: como é feita', `<p>É uma <b>votação</b> entre 3 estratégias: Mais sorteados, Quentes recentes e Atrasados.</p>
+    <p><b>1. Cada uma faz seu "top 31":</b> a dezena preferida ganha 31 pontos, a 2ª ganha 30… e a última ganha 1. Igual a pontos de campeonato.</p>
+    <p><b>2. Quem está melhor no ranking vota mais forte:</b> a melhor das três tem peso 3, a do meio tem peso 2, a pior tem peso 1.</p>
+    <p><b>3. Soma tudo:</b> as 7 dezenas com mais pontos formam a previsão. A 8ª, a 9ª e a 10ª ficam na "beirada".</p>
+    ${ex('imagine a dezena 13. O Mais sorteados (peso 3) colocou ela em 2º lugar: 30 pontos × 3 = 90. O Atrasados (peso 2) colocou em 10º: 22 × 2 = 44. O Quentes recentes (peso 1) colocou em 1º: 31 × 1 = 31. Total da 13: 90 + 44 + 31 = <b>165 pontos</b>. O app faz isso com as 31 dezenas.')}
+    <p><b>4. O mês também tem votação:</b> as 3 estratégias de mês fazem seu "top 12" (1º = 12 pontos … 12º = 1), com os mesmos pesos. O mês com mais pontos é o mês previsto, e o 2º e o 3º ficam na beirada.</p>
+    ${ex('Novembro: o Mês mais sorteado (peso 3) pôs em 1º: 12 × 3 = 36. O Mês atrasado (peso 2) pôs em 5º: 8 × 2 = 16. O Mês quente recente (peso 1) pôs em 2º: 11 × 1 = 11. Total: <b>63 pontos</b>.')}
+    <p>🔒 <b>Trava:</b> quando sai um resultado, a previsão do próximo concurso (dezenas e mês) é calculada e <b>trancada</b> com data e hora. Ninguém pode mudar depois, nem o app. Assim o placar é honesto.</p>
+    <p>⚠️ A previsão <b>não é o resultado real</b>. O sorteio não sabe que ela existe. A chance dela acertar é igual à de qualquer jogo.</p>`) +
+  sec('📈 O placar e o veredito da previsão', `<p>A cada resultado, o app confere quantos números a previsão acertou (e se acertou o mês) e faz a média.</p>
+    <p>Lembra do número mágico ${f2(E_AC)}? Na sorte, a média fica perto dele. Mas com poucos concursos, ela balança muito.</p>
+    ${ex('jogue uma moeda 10 vezes: pode dar 7 caras, e isso não quer dizer que a moeda é viciada. Jogue 1000 vezes e vai dar perto de 500. Com a previsão é igual.')}
+    <p>Por isso o app calcula a <b>margem da sorte</b> (cada concurso balança uns 0,99 acerto para cima ou para baixo):</p><ul><li>com 100 concursos, a sorte fica entre <b>1,38 e 1,78</b>;</li><li>com 1000 concursos, entre <b>1,52 e 1,64</b>.</li></ul>
+    <p>Para o mês: com 100 concursos, acertar o mês entre <b>2,8% e 13,9%</b> das vezes ainda é sorte. A margem do mês é larga porque cada concurso é só "acertou ou não".</p>
+    <p>Se a média ficar <b>dentro</b> da margem, a previsão está acertando igual a um jogo qualquer. Se ficar <b>acima</b>, por muito tempo, aí vale prestar atenção.</p>`) +
+  sec('🎯 "Em volta da previsão": melhora ou piora?', `<p><b>Na média, nem melhora nem piora.</b> Muda só o jeito como os resultados se distribuem.</p>
+    ${ex('com jogos espalhados, os acertos ficam "divididos". Com jogos em volta da previsão, eles ficam parecidos entre si: quando a previsão vai bem, vários jogos vão bem juntos, e quando vai mal, todos vão mal juntos.')}
+    <p>Ela entra no ranking, faz seus jogos "sombra" e compete normalmente, mas fica <b>em observação</b>: não escolhe seus jogos até a previsão provar que acerta acima da sorte. Para jogar a previsão mesmo assim, use o botão <b>Apostar a previsão</b> na aba Resultado: ela vira uma pasta com a etiqueta 🔮 previsão (com o mês previsto).</p>`) +
+  sec('🔒 A trava da previsão', `<p>A "Em volta da previsão" só pode escolher seus jogos quando as <b>duas</b> coisas forem verdade:</p>
+    <ol class="steps"><li>Pelo menos <b>100 previsões conferidas ao vivo</b>. O teste com o passado não conta: tem que ser com previsões trancadas antes do sorteio de verdade.</li><li>A média de acertos delas passar do <b>limite de cima da margem da sorte</b>: 1,58 + 2 × 0,99 ÷ √(número de previsões).</li></ol>
+    ${ex('com 100 previsões, o limite é 1,58 + 2 × 0,99 ÷ 10 ≈ <b>1,78</b>. Se a média for 1,85, a previsão é liberada 🔓. Se for 1,65, continua em observação 🔒. Com 400 previsões o limite cai para ≈ 1,68, porque com mais concursos a sorte balança menos.')}
+    <p>Enquanto estiver travada, ela aparece no ranking com a etiqueta <b>em observação</b>, e o selo <b>líder</b> vai para quem realmente está escolhendo seus jogos. O placar da previsão (aba Resultado) mostra quanto falta.</p>`) +
+  sec('📁 Pastas, rascunhos e simulação', `<p>Cada vez que você gera e salva, nasce uma <b>pasta</b> com o concurso, a data e a hora.</p>
+    <p><b>Jogos gerados e não salvos</b> viram rascunho sozinhos quando as apostas fecham, para você ver como teriam ido. E enquanto as apostas não fecham, dá para ir e voltar: abra a pasta e toque em <b>Apostar os rascunhos</b> ou em <b>Voltar apostas para rascunho</b>. Depois do fechamento, não muda mais.</p>
+    ${ex('você guardou a previsão como rascunho e mudou de ideia. Toque em "Apostar a previsão" (aba Resultado) ou abra a pasta 🔮 e toque em "Apostar os rascunhos". Ela passa a contar no gasto e no placar. Mudou de ideia de novo? Toque em "Voltar apostas para rascunho" e ela sai do gasto.')}
+    <ul><li>🏆 na capa: seus jogos salvos ganharam.</li><li>💡 na capa: os rascunhos teriam ganhado.</li></ul>
+    <p><b>Simular no passado:</b> dentro da pasta, o app pega aqueles jogos (com o mês) e confere com sorteios antigos.</p>
+    ${ex('você simula um jogo nos últimos 300 concursos. O app diz: "4 acertos 9 vezes, 5 acertos 1 vez, mês certo 26 vezes, ganhou R$ 135 e gastou R$ 750".')}
+    <p>É curiosidade: ter ido bem no passado não aumenta a chance no próximo.</p>`) +
+  sec('🌐 Resultados automáticos', `<p>Quando você abre o app, ele pergunta na internet "qual foi o último sorteio?". Primeiro para a Caixa e, se ela não responder, para uma API gratuita. Vêm as 7 dezenas, o Mês de Sorte, o rateio e a data do próximo sorteio.</p>
+    ${ex('você abre o app na segunda de manhã. Ele busca, vê que saiu o concurso de domingo, confere suas pastas e avisa: "Concurso chegou · 🏆 você ganhou R$ 2,50!" (acertou o mês).')}
+    <p>Se não tiver internet, digite o resultado na aba <b>Resultado</b> (as 7 dezenas e o mês).</p>`) +
+  sec('🆕 Calibração automática do ranking', `<p>Na primeira vez que o app tiver <b>300 concursos ou mais</b> e o ranking estiver vazio, ele roda sozinho o teste com o passado (até 1.000 concursos, 10 jogos cada) e usa o resultado como ponto de partida, para as dezenas e para o mês. Isso acontece <b>uma vez só</b>.</p>
+    ${ex('você instala o app e baixa o histórico. Uns segundos depois aparece "✅ Ranking calibrado automaticamente com 1000 concursos", e o ranking já começa com cada estratégia avaliada, sem você precisar apertar nada.')}`) +
+  sec('🔁 Teimosinha', `<p>É repetir a mesma aposta (dezenas e mês) nos próximos concursos, como na Caixa: 3, 6, 9, 12, 18 ou 24 concursos. Escolha antes de tocar em <b>Salvar para apostar</b>.</p>
+    ${ex('você salva 2 jogos com teimosinha de 6, a partir do concurso 1355. O app cria 6 pastas (1355 a 1360), cada uma marcada "🔁 1/6", "🔁 2/6"… O custo é 2 jogos × R$ 2,50 × 6 = R$ 30,00. Cada pasta é conferida quando sai o resultado dela.')}`) +
+  sec('📥 Jogos de fora', `<p>Na aba <b>Jogar → De fora</b>, você cola jogos feitos fora do app (na lotérica, num bolão…), um por linha, com o mês, e escolhe o concurso.</p>
+    ${ex('você cola "01 05 09 14 22 27 30 novembro" e escolhe um concurso que já foi sorteado. O app salva e confere na hora: "melhor jogo 4 acertos · acertou o mês · prêmio R$ 7,50".')}
+    <p>Aqui pode ter de 7 a 15 dezenas. Um jogo com mais dezenas vale várias apostas de 7: com 8 dezenas são 8 apostas (R$ 20,00), com 9 são 36 (R$ 90,00). O app confere cada uma delas.</p>
+    <p>Linhas sem mês, com menos de 7 ou mais de 15 dezenas são ignoradas, e o app avisa quais. Se quiser, escolha um mês para as linhas que vierem sem.</p>`) +
+  sec('🧾 Limite de gasto', `<p>Em <b>Ajustes</b>, coloque quanto quer gastar por mês (0 = sem limite). Em <b>Jogar</b>, uma barra mostra quanto você já gastou no mês.</p>
+    ${ex('seu limite é R$ 50 e você já salvou R$ 47,50 em jogos. Se tentar salvar mais 2 jogos (R$ 5), o app avisa "isso passa do seu limite: R$ 52,50 de R$ 50". Só salva se você tocar de novo.')}
+    <p>A barra fica amarela perto do limite e vermelha quando passa.</p>`) +
+  sec('🩺 Diagnóstico das fontes', `<p>Em <b>Ajustes</b>, mostra se a <b>Caixa</b> e a <b>Comunidade</b> responderam na última tentativa: ✅ ou ❌, quanto tempo levou, qual concurso veio e o erro, se houve.</p>
+    ${ex('aparece "Caixa ❌ · Erro: bloqueado pelo navegador (CORS)" e "Comunidade ✅ · 420 ms · concurso 1361". Quer dizer que a Caixa não deixou o app ler, mas a Comunidade funcionou, e o app usou ela.')}
+    <p>O botão <b>Testar as duas fontes agora</b> chama as duas ao mesmo tempo.</p>`) +
+  sec('📊 Minhas estatísticas', `<p>No cartão <b>Meu placar</b> (aba Jogar), toque em "Minhas estatísticas". Contam só os jogos que você salvou para apostar e que já foram conferidos.</p>
+    ${ex('você já conferiu 100 jogos. O esperado era fazer 4 acertos umas 2,7 vezes e acertar o mês umas 8,3 vezes. Você fez 4 acertos 3 vezes e acertou o mês 9 vezes. Sua média foi 1,61, perto dos 1,58 que a sorte dá. Também aparece quanto você gastou e ganhou em cada ano.')}`) +
+  sec('🧮 Conta honesta', `<p>Em cada grupo de jogos gerados, o app mostra a chance real de ganhar <b>pelo menos um prêmio</b> com os jogos marcados (contando o mês), e quanto, em média, volta em prêmios por aposta.</p>
+    ${ex('com 2 jogos marcados, a chance de pelo menos um prêmio é ≈ 21%. Mas quase sempre esse prêmio é o do mês, que só devolve os R$ 2,50 da aposta. Cada aposta de R$ 2,50 devolve, em média, só uns R$ 1,10 a R$ 1,40 em prêmios. Ou seja, mais da metade fica com a loteria.')}`) +
+  sec('💰 Prêmios: fixos e rateio real', `<p>No Dia de Sorte, três prêmios são <b>fixos</b>: 4 acertos = R$ 5,00, 5 acertos = R$ 25,00 e o Mês de Sorte = R$ 2,50. Os de 6 e 7 acertos mudam a cada concurso (dependem de quantas pessoas acertaram).</p>
+    <p>Quando a internet traz o <b>rateio real</b> do concurso, o app guarda e usa esses valores no placar, nas pastas e na simulação.</p>
+    ${ex('num concurso, quem fez 6 acertos ganhou R$ 3.255,59. Se você tinha um jogo com 6 nesse concurso, o app conta R$ 3.255,59, e não a estimativa de Ajustes.')}
+    <p>Os valores de Ajustes ficam só como reserva, para concursos sem rateio (os importados pela planilha, por exemplo).</p>`) +
+  sec('⏰ Horários e apostas encerradas', `<p>O Dia de Sorte tem sorteio de <b>segunda a sexta às 21h</b> e no <b>domingo às 11h</b>. Sábado não tem sorteio.</p>
+    <ul><li>Segunda a sexta: as apostas fecham às <b>20h</b> do mesmo dia.</li><li>Domingo: as apostas fecham às <b>22h do sábado</b>.</li></ul>
+    <p>A API às vezes demora para publicar o resultado. Nesse intervalo, o app usa a data do próximo sorteio que veio da API: passou do horário de fechamento, ele entende que aquele concurso já está fechado. Em feriados ou datas especiais, a data vem da própria API.</p>
+    ${ex('é sábado, 23h. O sorteio de domingo já fechou às 22h. Se você gerar jogos agora, eles vão para o concurso de <b>segunda</b>, e aparece o aviso "As apostas do concurso X já fecharam". A previsão desse concurso fica sem os botões de apostar ("apostas encerradas"), mas continua no placar.')}
+    <p>Quando as apostas de um concurso fecham:</p><ul><li>jogos gerados e <b>não salvos</b> viram <b>rascunho</b> sozinhos, para não sumirem;</li><li>a pasta mostra o selo <b>⏳ fechado, aguardando resultado</b>;</li><li>não dá mais para trocar aposta e rascunho: o app avisa "As apostas para o concurso X já encerraram".</li></ul>
+    <p>Numa teimosinha, só as pastas dos concursos ainda abertos podem mudar. Os horários podem ser ajustados em <b>Ajustes</b>, se a Caixa mudar.</p>`) +
+  sec('✔️ Resultado oficial corrige o digitado', `<p>Se você digitou um resultado na mão e errou uma dezena (ou o mês), a API corrige quando publicar. O que vem da API é marcado como <b>oficial</b>. Se for diferente do que você digitou, o app troca pelo oficial e confere tudo de novo: suas pastas, os jogos sombra do ranking e a previsão.</p>
+    ${ex('você digitou 07 no lugar de 17 e Outubro no lugar de Novembro. Quando a API publica, aparece "⚠️ O resultado do concurso estava diferente do oficial e foi corrigido", e seus jogos passam a ter os acertos certos.')}
+    <p>No ranking, o app tira os acertos antigos e soma os novos, sem contar os jogos duas vezes. A importação de planilha não corrige: só a API.</p>`) +
+  sec('📈 O ranking aprende sozinho', `<p>A cada busca de resultado (e depois de baixar o histórico), o app já abre o próximo concurso com os jogos sombra de todas as estratégias, <b>mesmo se você não gerar nada</b>. Assim o ranking aprende em todos os concursos.</p>
+    ${ex('você passou a semana sem abrir a aba Jogar, mas abriu o app todo dia. Em cada abertura, o app buscou o resultado e criou os jogos sombra do próximo concurso. No fim da semana, o ranking tem mais 6 concursos de dados.')}`) +
+  sec('💾 Seus dados e segurança', `<p>Tudo fica guardado <b>só no seu celular</b>, como fotos na galeria. Ninguém mais vê, nem quem usa o mesmo link.</p>
+    <p>Mas se você limpar os dados do navegador ou desinstalar o app, perde tudo. Faça backup em <b>Ajustes → Baixar arquivo</b> de vez em quando.</p>
+    <p>Só restaure backups que <b>você mesmo</b> fez.</p>`) +
+  sec('⚠️ O aviso honesto', `<p>Nenhuma estratégia, ranking, previsão ou simulação muda a chance de um jogo:</p><ul><li>fazer 4 acertos ou mais: cerca de <b>1 em 34</b>;</li><li>acertar o mês: <b>1 em 12</b>;</li><li>fazer 7 acertos: <b>1 em 2.629.575</b>.</li></ul>
+    <p>O app serve para organizar, conferir e mostrar, com números de verdade, como cada ideia se sai. Jogue só o que pode perder e se divirta. 🍀</p>`);
+}
+
+function vSalvos() {
+  const pastas = [];
+  for (const r of S.rounds) for (const l of (r.lotes || [])) {
+    const sv = l.jogos.filter(j => j.st === 'salvo'), rs = l.jogos.filter(j => j.st === 'rasc');
+    if (!sv.length && !rs.length) continue;
+    const pr = gs => r.res ? gs.reduce((a, g) => a + premioJogo(g.m, g.ms, r.res, r.resMs, r.c), 0) : 0;
+    pastas.push({ r, l, sv, rs, ganho: pr(sv), teria: pr(rs) });
+  }
+  pastas.sort((a, b) => b.l.ts - a.l.ts || a.r.c - b.r.c);
+  if (!pastas.length) return `<div class="card"><h2>Pastas</h2><p class="mu" style="margin:0">Ainda não tem nada aqui. Cada vez que você gera jogos e salva (ou guarda como rascunho), vira uma pasta com data, hora e concurso.</p></div>`;
+  const f = UI.pasta || 'todas', list = pastas.filter(p => f === 'todas' || (f === 'prem' && p.ganho) || (f === 'teria' && p.teria) || (f === 'pend' && !p.r.res));
+  const tot = pastas.reduce((a, p) => a + p.ganho, 0), tt = pastas.reduce((a, p) => a + p.teria, 0);
+  let h = `<div class="card"><div class="stats"><div class="stat"><b>${pastas.length}</b><span>pastas</span></div><div class="stat"><b class="${tot ? 'pos' : ''}">${brl(tot)}</b><span>ganho</span></div><div class="stat"><b style="color:${tt ? 'var(--warn)' : 'inherit'}">${brl(tt)}</b><span>rascunhos teriam</span></div></div></div>
+    <div class="seg">${[['todas', 'Todas'], ['pend', 'Aguardando'], ['prem', '🏆 Ganhou'], ['teria', '💡 Teria']].map(([k, n]) => `<button class="${f === k ? 'on' : ''}" onclick="UI.pasta='${k}';render()">${n}</button>`).join('')}</div>`;
+  if (!list.length) return h + `<div class="card"><p class="mu" style="margin:0">Nenhuma pasta nesse filtro.</p></div>`;
+  return h + list.map(({ r, l, sv, rs, ganho, teria }) => {
+    const d = new Date(l.ts), quando = d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), preco = r.preco || S.cfg.preco;
+    const st = !r.res ? (encerrado(r) ? `<span class="pill wn">⏳ fechado, aguardando resultado</span>` : `<span class="pill">aguardando</span>`) : ganho ? `<span class="pill ok">🏆 ${brl(ganho)}</span>` : teria ? `<span class="pill wn">💡 ${brl(teria)}</span>` : `<span class="pill">sem prêmio</span>`;
+    const jogo = (g, lbl) => { const ht = r.res ? pop(g.m & r.res) : 0, p = premioJogo(g.m, g.ms, r.res, r.resMs, r.c); return `<div class="game"><div class="lbl"><span>${lbl}${qtdDz(g.m)}</span>${r.res ? `<span class="${p ? 'pos' : ''}"><b>${ht}</b> acertos${g.ms === r.resMs ? ' + mês' : ''}${p ? ' · ' + brl(p) : ''}</span>` : ''}</div>${balls(g.m, r.res || 0, g.ms, r.resMs || 0)}</div>`; };
+    const cSv = sv.reduce((a, g) => a + custoJogo(g.m, preco), 0);
+    return `<details class="card folder ${ganho ? 'win' : teria ? 'maybe' : ''}" ${UI.op[l.id] ? 'open' : ''} ontoggle="UI.op[${l.id}]=this.open"><summary class="row sp"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">${ganho ? '🏆' : teria ? '💡' : '📁'}</span><span><b>Concurso ${r.c}</b> <span class="mu">· ${sv.length + rs.length} jogos</span><br><span class="mu">${quando}</span>${l.prev || l.teim || l.fora ? `<br><span class="tags">${l.prev ? '<span>🔮 previsão</span>' : ''}${l.teim ? `<span>🔁 teimosinha ${l.teim.i}/${l.teim.n}</span>` : ''}${l.fora ? '<span>📥 de fora</span>' : ''}</span>` : ''}</span></span>${st}</summary>
+      <div style="margin-top:10px">${r.res ? `<h3 style="margin-top:0">Sorteadas</h3>${balls(r.res, 0, r.resMs)}` : ''}
+      ${l.teim ? `<div class="note" style="margin:0 0 6px">🔁 Teimosinha ${l.teim.i} de ${l.teim.n}: a mesma aposta vale para ${l.teim.n} concursos seguidos. Custo total da teimosinha: <b>${brl(cSv * l.teim.n)}</b>.</div>` : ''}
+      ${r.res && temRateio(r.c) ? `<p class="mu" style="margin:0 0 4px;font-size:12px">💰 Prêmios com o rateio real deste concurso.</p>` : ''}
+      ${sv.length ? `<h3>Para apostar (${sv.length} · ${brl(cSv)})</h3>${sv.map((g, i) => jogo(g, 'Jogo ' + (i + 1))).join('')}` : ''}
+      ${rs.length ? `<h3>Rascunhos (${rs.length})</h3>${r.res && teria ? `<div class="note" style="margin:0 0 6px;color:var(--warn)">💡 Se tivesse apostado estes rascunhos, você poderia ter ganho <b>${brl(teria)}</b>.</div>` : r.res ? `<p class="mu" style="margin:0">Os rascunhos não teriam dado prêmio.</p>` : ''}${rs.map((g, i) => jogo(g, 'Rascunho ' + (i + 1))).join('')}` : ''}
+      ${!encerrado(r) && (rs.length || sv.length) ? `<div class="grid2" style="margin-top:10px">${rs.length ? `<button class="btn sm" onclick="apostarRasc(${r.id},${l.id})">Apostar os rascunhos (${rs.length})</button>` : '<span></span>'}${sv.length ? `<button class="btn sec sm" onclick="voltarRasc(${r.id},${l.id})">Voltar apostas para rascunho (${sv.length})</button>` : ''}</div>` : ''}
+      <div class="grid2" style="margin-top:12px"><button class="btn sec sm" onclick="copiar(gameTxt(pastaJogos(${r.id},${l.id})))">Copiar texto</button><button class="btn sm" onclick="compartilhar(${r.id},${l.id})">Compartilhar</button></div>
+      ${simHTML(r, l)}
+      <div style="margin-top:8px;text-align:center"><button class="lnk" onclick="apagarPasta(${r.id},${l.id})">Apagar pasta</button></div></div></details>`;
+  }).join('');
+}
+// antes do fechamento, rascunhos de uma pasta podem virar aposta (e vice-versa)
+function apostarRasc(rid, lid) {
+  const [r, l] = findL(rid, lid); if (encerrado(r)) return avisoEncerrado(r);
+  const rs = l.jogos.filter(j => j.st === 'rasc'); if (!rs.length) return;
+  if (!checaLimite(rs.reduce((a, j) => a + custoJogo(j.m), 0), 'rasc' + lid + ':' + rs.length)) return;
+  rs.forEach(j => j.st = 'salvo'); r.preco = S.cfg.preco; recalc(r); UI.op[lid] = true; save(); render(); toast(`${rs.length} rascunho(s) agora são aposta`);
+}
+function voltarRasc(rid, lid) {
+  const [r, l] = findL(rid, lid); if (encerrado(r)) return avisoEncerrado(r);
+  const sv = l.jogos.filter(j => j.st === 'salvo'); if (!sv.length) return;
+  sv.forEach(j => j.st = 'rasc'); recalc(r); UI.op[lid] = true; save(); render(); toast(`${sv.length} aposta(s) voltaram para rascunho`);
+}
+const pastaJogos = (rid, lid) => { const [, l] = findL(rid, lid), sv = l.jogos.filter(j => j.st === 'salvo'); return (sv.length ? sv : l.jogos).map(j => ({ m: j.m, ms: j.ms })); };
+
+/* ================= simular jogos da pasta no passado ================= */
+function simular(rid, lid) {
+  const [r, l] = findL(rid, lid), K = UI.simK || 300, past = S.draws.filter(d => d.c < r.c), ds = K === 'todos' ? past : past.slice(-K);
+  if (!ds.length) return toast('Sem sorteios anteriores para simular');
+  const preco = r.preco || S.cfg.preco, masks = ds.map(d => toMask(d.n));
+  const jogos = l.jogos.filter(j => j.st !== 'novo').map(j => {
+    const h = [0, 0, 0, 0]; let ganho = 0, hm = 0;
+    for (let q = 0; q < masks.length; q++) { const x = pop(j.m & masks[q]); if (x >= 4) h[Math.min(x, 7) - 4]++; if (j.ms === ds[q].ms) hm++; ganho += premioJogo(j.m, j.ms, masks[q], ds[q].ms, ds[q].c); }
+    return { m: j.m, ms: j.ms, st: j.st, h, hm, ganho, custo: masks.length * custoJogo(j.m, preco) };
+  }).sort((a, b) => b.ganho - a.ganho);
+  UI.sim[lid] = { n: ds.length, de: ds[0].c, ate: ds.at(-1).c, jogos }; UI.op[lid] = true; render();
+}
+function simHTML(r, l) {
+  const k = UI.simK || 300, R = UI.sim[l.id];
+  let h = `<div class="simbox"><div class="row sp" style="flex-wrap:nowrap"><b>📊 Simular no passado</b><select style="width:auto;padding:6px 8px;font-size:13px" onchange="UI.simK=this.value==='todos'?'todos':+this.value">${[100, 300, 1000, 'todos'].map(v => `<option value="${v}" ${String(v) === String(k) ? 'selected' : ''}>${v === 'todos' ? 'todos' : 'últimos ' + v}</option>`).join('')}</select></div>
+    <p class="mu" style="margin:6px 0 8px">Confere estes jogos (com o mês) contra sorteios anteriores ao concurso ${r.c}, como se você tivesse jogado eles em todos.</p>
+    <button class="btn sec sm" style="width:100%" onclick="simular(${r.id},${l.id})">Simular</button>`;
+  if (R) {
+    const tg = R.jogos.reduce((a, j) => a + j.ganho, 0), tc = R.jogos.reduce((a, j) => a + j.custo, 0);
+    h += `<p class="mu" style="margin:10px 0 4px">Concursos ${R.de} a ${R.ate} (${R.n} sorteios) · gasto ${brl(tc)} · prêmios ${brl(tg)} · <b class="${tg >= tc ? 'pos' : 'neg'}">volta ${pct(tc ? tg / tc : 0)}</b></p>` +
+      R.jogos.map((j, i) => `<div class="rk"><div><b>${i + 1}º</b> ${j.st === 'rasc' ? '<span class="pill">rascunho</span>' : ''}<div class="mu">${j.h.map((c, q) => `${4 + q} ac.: ${c}`).join(' · ')} · mês: ${j.hm}</div></div><div style="text-align:right"><b>${brl(j.ganho)}</b><div class="mu">volta ${pct(j.ganho / j.custo)}</div></div><div style="grid-column:1/-1">${balls(j.m, 0, j.ms)}</div></div>`).join('') +
+      `<p class="mu" style="font-size:12px">💰 Usa o rateio real de cada concurso quando o app tem; nos outros, os valores de Ajustes.</p><div class="note">Em média, qualquer jogo de 7 dezenas faz 4+ acertos em ~1 a cada 34 sorteios e acerta o mês em 1 a cada 12. Ter ido bem no passado não aumenta a chance no próximo.</div>`;
+  }
+  return h + `</div>`;
+}
+async function compartilhar(id, lid) {
+  const r = S.rounds.find(x => x.id === id), gs = lid ? pastaJogos(id, lid) : r.mine; if (!gs.length) return toast('Nenhum jogo para compartilhar');
+  const W = 1080, top = 230, linhas = g => Math.ceil(pop(g.m) / 8), alt = g => 80 + linhas(g) * 120 + 20, H = top + gs.reduce((a, g) => a + alt(g), 0) + 110, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'), gr = x.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#2c2318'); gr.addColorStop(1, '#16110c'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#f7f1e6'; x.font = 'bold 64px system-ui'; x.fillText('Dia de Sorte · Concurso ' + r.c, 60, 110);
+  const pg = gs.reduce((a, g) => a + premioJogo(g.m, g.ms, r.res, r.resMs, r.c), 0), custo = gs.reduce((a, g) => a + custoJogo(g.m, r.preco || S.cfg.preco), 0);
+  x.fillStyle = '#b6a88f'; x.font = '36px system-ui'; x.fillText(r.res ? `Resultado conferido · ${pg ? 'prêmio ' + brl(pg) : 'sem prêmio'}` : `${gs.length} jogo(s) · ${brl(custo)}`, 60, 170);
+  let y0 = top;
+  gs.forEach((g, i) => {
+    const mh = r.res && g.ms === r.resMs;
+    x.fillStyle = mh ? '#3ddc97' : '#ffd79a'; x.font = 'bold 36px system-ui'; x.fillText(`Jogo ${i + 1} · Mês: ${MESES[g.ms]}` + (r.res ? ` · ${pop(g.m & r.res)} acertos${mh ? ' + mês' : ''}` : ''), 60, y0 + 45);
+    toNums(g.m).forEach((n, j) => {
+      const cx = 115 + (j % 8) * 122, cy = y0 + 135 + Math.floor(j / 8) * 120, hit = r.res && (r.res & (1 << (n - 1)));
+      const bg = x.createLinearGradient(cx - 52, cy - 52, cx + 52, cy + 52); bg.addColorStop(0, hit ? '#3ddc97' : '#e0a030'); bg.addColorStop(1, hit ? '#3ddc97' : '#ff7a3d');
+      x.fillStyle = r.res && !hit ? '#3a2e1e' : bg; x.beginPath(); x.arc(cx, cy, 52, 0, 7); x.fill();
+      x.fillStyle = hit ? '#06281a' : r.res ? '#f7f1e6' : '#241400'; x.font = 'bold 44px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(pad(n), cx, cy + 2); x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    });
+    y0 += alt(g);
+  });
+  x.fillStyle = '#7d6f58'; x.font = '28px system-ui'; x.fillText('Dia de Sorte Lab · uso pessoal', 60, H - 45);
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png')), file = new File([blob], `diadesorte-${r.c}.png`, { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `Dia de Sorte ${r.c}`, text: gameTxt(gs) }); return; } }
+  catch (e) { if (e.name === 'AbortError') return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast('Imagem baixada'); } catch (e) { toast('Não deu para salvar a imagem'); }
+}
+
+function vResultado() {
+  const pend = S.rounds.filter(r => !r.res && r.lotes.some(l => l.jogos.length)).sort((a, b) => a.c - b.c)[0];
+  const cDef = UI.cIn || (pend ? pend.c : (S.draws.at(-1)?.c || 0) + 1);
+  let h = `<div class="card"><div class="row sp" style="flex-wrap:nowrap"><span class="mu">${syncTxt()}</span><button class="btn sm" onclick="sincronizar(true)">Buscar resultado</button></div></div>` + ultimoCard();
+  if (UI.ultimo) { const r = S.rounds.find(x => x.id === UI.ultimo); if (r && r.res && r.c !== S.draws.at(-1)?.c) h += resultadoCard(r); }
+  h += prevCard();
+  const pronto = UI.sel.size === SORT && UI.selMes;
+  h += `<div class="card"><h2>Digitar resultado</h2>
+    <label class="f">Concurso</label><input type="number" inputmode="numeric" value="${cDef}" oninput="UI.cIn=+this.value">
+    <label class="f">Toque nas 7 dezenas sorteadas (${UI.sel.size}/7)</label>
+    <div class="vol">${Array.from({ length: NUM }, (_, i) => `<button class="${UI.sel.has(i + 1) ? 'on' : ''}" onclick="tog(${i + 1})">${pad(i + 1)}</button>`).join('')}</div>
+    <label class="f">Mês de Sorte ${UI.selMes ? '(' + MESES[UI.selMes] + ')' : ''}</label>
+    <div class="volm">${MESES.slice(1).map((n, i) => `<button class="${UI.selMes === i + 1 ? 'on' : ''}" onclick="togMes(${i + 1})">${n.slice(0, 3)}</button>`).join('')}</div>
+    <label class="f">…ou cole as dezenas e o mês</label><input placeholder="03 08 12 19 22 27 30 novembro" onchange="colar(this.value)">
+    <div class="grid2" style="margin-top:12px"><button class="btn sec" onclick="UI.sel=new Set();UI.selMes=null;render()">Limpar</button>
+    <button class="btn" ${pronto ? '' : 'disabled'} onclick="conferir(+(UI.cIn||${cDef}),[...UI.sel],UI.selMes);UI.cIn=null">Conferir</button></div>
+    ${pend ? `<p class="mu" style="margin:10px 0 0">Jogos esperando resultado: concurso ${pend.c}.</p>` : ''}</div>`;
+  return h;
+}
+// último resultado conhecido (vindo da internet, da planilha ou digitado), com rateio e como foram seus jogos
+function ultimoCard() {
+  const d = S.draws.at(-1); if (!d) return '';
+  const m = toMask(d.n), r = S.rounds.find(x => x.c === d.c && x.res), sv = r ? r.mine : [];
+  const rs = r ? r.lotes.flatMap(l => l.jogos.filter(j => j.st === 'rasc')) : [], teria = rs.reduce((a, g) => a + premioJogo(g.m, g.ms, m, d.ms, d.c), 0);
+  const fx = [7, 6, 5, 4];
+  return `<div class="card ultcard"><div class="row sp"><h2 style="margin:0">🎱 Último resultado</h2><span class="pill ac">#${d.c}</span></div>
+    <p class="mu" style="margin:6px 0 10px">Concurso ${d.c}${d.d ? ` · sorteado em ${esc(d.d)}` : ''}${d.o ? ' · ✔️ oficial' : ' · digitado/planilha'}</p>
+    ${d.corr ? `<div class="note" style="margin:0 0 10px;color:var(--warn)">⚠️ Este resultado estava diferente do oficial e foi corrigido. Suas pastas, o ranking e a previsão foram conferidos de novo.</div>` : ''}
+    ${balls(m, 0, d.ms)}
+    ${d.p ? `<details style="margin-top:12px"><summary class="mu">▸ 💰 Rateio deste concurso</summary><table class="tb">${fx.map(k => `<tr><td>${k} acertos</td><td style="text-align:right"><b>${d.p[k] > 0 ? brl(d.p[k]) : k === 7 ? 'acumulou' : '–'}</b></td></tr>`).join('')}<tr><td>📅 Mês de Sorte</td><td style="text-align:right"><b>${d.p.m > 0 ? brl(d.p.m) : '–'}</b></td></tr></table></details>` : ''}
+    <h3>Seus jogos</h3>${sv.length ? `<div class="row sp"><span>${sv.length} jogo(s) · melhor: <b>${Math.max(...r.hits)} acertos</b>${r.hm.some(Boolean) ? ' · 📅 acertou o mês' : ''}</span><span class="pill ${r.premio ? 'ok' : ''}">${r.premio ? '🏆 ' + brl(r.premio) : 'sem prêmio'}</span></div>` : `<p class="mu" style="margin:0">Você não tinha jogos salvos para este concurso.</p>`}
+    ${teria ? `<p style="margin:8px 0 0;color:var(--warn);font-size:14px">💡 Seus rascunhos teriam ganho ${brl(teria)}.</p>` : ''}
+    ${r && (sv.length || rs.length) ? `<button class="btn sec sm" style="margin-top:12px" onclick="UI.pasta='todas';go('salvos')">Ver pastas</button>` : ''}</div>`;
+}
+function resultadoCard(r) {
+  const rk = STRATS.map(s => { const gs = r.shadow[s.id] || []; return { s, best: gs.length ? Math.max(...gs.map(g => pop(g & r.res))) : 0 }; });
+  const rm = MSTRATS.map(s => { const ms = (r.smes || {})[s.id] || []; return { s, ac: ms.filter(x => x === r.resMs).length, n: ms.length }; });
+  return `<div class="card"><div class="row sp"><h2 style="margin:0">Concurso ${r.c}</h2><span class="pill ${r.premio ? 'ok' : ''}">${r.premio ? brl(r.premio) : 'sem prêmio'}</span></div>
+    <h3>Sorteadas</h3>${balls(r.res, 0, r.resMs)}
+    <h3>Seus jogos</h3>${r.mine.map((g, i) => `<div class="game"><div class="lbl"><span>Jogo ${i + 1}</span><span><b>${r.hits[i]}</b> acertos${r.hm[i] ? ' + mês' : ''}</span></div>${balls(g.m, r.res, g.ms, r.resMs)}</div>`).join('') || '<p class="mu">Nenhum jogo salvo.</p>'}
+    <h3>Como cada estratégia foi</h3>${rk.map(x => `<div class="row sp" style="padding:4px 0"><span>${x.s.nome}</span><span class="mu">melhor jogo: <b style="color:var(--tx)">${x.best}</b></span></div>`).join('')}
+    ${rm.map(x => `<div class="row sp" style="padding:4px 0"><span>${x.s.nome}</span><span class="mu">mês certo: <b style="color:var(--tx)">${x.ac} de ${x.n}</b></span></div>`).join('')}</div>`;
+}
+function tog(n) { if (UI.sel.has(n)) UI.sel.delete(n); else if (UI.sel.size < SORT) UI.sel.add(n); else toast('Já tem 7 dezenas'); render(); }
+function togMes(m) { UI.selMes = UI.selMes === m ? null : m; render(); }
+function colar(t) {
+  let s = String(t || ''), ms = null; const mm = s.match(/m[eê]s(?:\s*d[ae]\s*sorte)?\s*[:=]?\s*(\d{1,2})\b/i);
+  if (mm) { ms = parseMes(+mm[1]); s = s.replace(mm[0], ' '); }
+  if (!ms) ms = (s.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).map(parseMes).find(Boolean) || null;
+  let ns = (s.replace(/[A-Za-zÀ-ÿ]+/g, ' ').match(/\d+/g) || []).map(Number);
+  if (!ms && ns.length === SORT + 1 && ns[SORT] >= 1 && ns[SORT] <= 12) ms = ns.pop();
+  ns = [...new Set(ns.filter(n => n >= 1 && n <= NUM))];
+  if (ns.length !== SORT) return toast(`Achei ${ns.length} dezenas, preciso de 7`);
+  UI.sel = new Set(ns); if (ms) UI.selMes = ms; render(); if (!ms) toast('Faltou o mês: toque nele acima');
+}
+
+function rankList(sc, unit) {
+  const r = ranking(sc), meds = r.filter(x => x.sc.js).map(x => x.med), lo = Math.min(E_AC - .1, ...meds), hi = Math.max(E_AC + .1, ...meds);
+  return r.map((x, i) => { const roi = x.sc.j ? x.ret / (x.sc.j * S.cfg.preco) : 0, d = x.med - E_AC; return `<div class="rk"><div><b>${i + 1}. ${x.s.nome}</b> ${unit && x.sc.j && x.s.id === lider(sc) ? '<span class="pill ac">líder</span>' : ''}${x.s.ctl ? ' <span class="pill">controle</span>' : ''}${travada(x.s) ? ' <span class="pill wn">em observação</span>' : ''}<div class="mu">${x.sc.j} jogos · 4+ em ${pct(x.hit)} · ${x.sc.h.map((c, k) => c ? `${4 + k} ac.:${c}` : '').filter(Boolean).join(' ')}</div></div>
+    <div style="text-align:right"><b>${x.med.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</b><div class="mu">acertos/jogo</div></div>
+    <div class="mu" style="grid-column:1/-1;font-size:12px">${x.sc.js ? `${d >= 0 ? '+' : ''}${d.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} vs. esperado (${f2(E_AC)})` : 'sem média'} · volta ${pct(roi)} por R$1 (sem o mês)</div>
+    <div class="bar"><i class="${x.s.ctl ? 'ctl' : ''}" style="width:${x.sc.js ? Math.max(3, (x.med - lo) / (hi - lo) * 100) : 0}%"></i></div></div>`; }).join('');
+}
+function rankMesList(scm, unit) {
+  const r = rankingMes(scm), tx = r.filter(x => x.sc.j).map(x => x.taxa), lo = Math.min(PMES - .02, ...tx), hi = Math.max(PMES + .02, ...tx), lm = liderMes(scm);
+  return r.map((x, i) => `<div class="rk"><div><b>${i + 1}. ${x.s.nome}</b> ${unit && x.sc.j && x.s.id === lm ? '<span class="pill ac">líder</span>' : ''}${x.s.ctl ? ' <span class="pill">controle</span>' : ''}<div class="mu">${x.sc.j} jogos · acertou o mês ${x.sc.a} vez(es)</div></div>
+    <div style="text-align:right"><b>${x.sc.j ? pct(x.taxa) : '–'}</b><div class="mu">mês certo</div></div>
+    <div class="bar"><i class="${x.s.ctl ? 'ctl' : ''}" style="width:${x.sc.j ? Math.max(3, (x.taxa - lo) / (hi - lo) * 100) : 0}%"></i></div></div>`).join('');
+}
+function vRanking() {
+  const tot = STRATS.reduce((a, s) => a + (S.score[s.id]?.j || 0), 0), totM = MSTRATS.reduce((a, s) => a + (S.scoreMes[s.id]?.j || 0), 0);
+  let h = `<div class="card"><h2>Ranking ao vivo · dezenas</h2>${S.calib ? `<p class="pos" style="margin:0 0 8px;font-size:14px">✅ Calibrado automaticamente com ${S.calib.n} concursos</p>` : ''}${UI.bt && !S.calib ? `<p class="mu" style="margin:0 0 8px">⏳ Calibrando automaticamente…</p>` : ''}<p class="mu" style="margin-top:0">A cada resultado, o app confere os jogos de <b>todas</b> as estratégias (mesmo as que você não apostou). Quem lidera gera seus próximos jogos.</p>
+    ${tot ? rankList(S.score, true) : '<p class="mu">Ainda sem dados. Confira um resultado ou rode o teste abaixo e use-o como ponto de partida.</p>'}
+    <div class="note">“Volta por R$1”: quanto voltou em prêmios de 4 a 7 acertos para cada real apostado. 100% = empate. O líder é quem tem a maior <b>média de acertos por jogo</b>, sem contar o <b>Aleatório puro</b> (controle) e a <b>Em volta da previsão</b> enquanto estiver em observação. Todo jogo conta, de 0 a 7 acertos. A média esperada de qualquer jogo é ${f2(E_AC)}.</div></div>
+  <div class="card"><h2>Ranking ao vivo · 📅 mês</h2><p class="mu" style="margin-top:0">Uma corrida à parte: quem acerta o Mês de Sorte mais vezes. Na sorte, qualquer um acerta ${pct(PMES)} das vezes. O Mês aleatório é o controle.</p>
+    ${totM ? rankMesList(S.scoreMes, true) : '<p class="mu">Ainda sem dados.</p>'}</div>`;
+  h += `<div class="card"><h2>Teste com sorteios passados</h2><p class="mu" style="margin-top:0">Simula cada estratégia (dezenas e mês) nos últimos concursos usando só o que se sabia antes de cada sorteio.</p>
+    <div class="grid2"><div><label class="f">Concursos</label><select id="btK">${[100, 300, 500, 1000, 2000].map(v => `<option ${v === 300 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label class="f">Jogos por concurso</label><select id="btk">${[1, 2, 3, 5, 10].map(v => `<option ${v === S.cfg.jogos ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    ${UI.bt ? `<div class="prog"><i id="btp" style="width:${pct(UI.bt.p)}"></i></div><p class="mu">Simulando…</p>` : `<div style="margin-top:12px"><button class="btn" ${S.draws.length < 60 ? 'disabled' : ''} onclick="backtest(+$('#btK').value,+$('#btk').value)">Rodar teste</button></div>`}`;
+  if (S.bt) {
+    const ctl = S.bt.sc.aleat, base = ctl ? media(ctl) : 0;
+    h += `<h3>Concursos ${S.bt.de} a ${S.bt.ate} · ${S.bt.k} jogo(s) cada</h3>${rankList(S.bt.sc, false)}
+      <div class="note">Compare tudo com o <b>Aleatório puro</b> (${base.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} acertos/jogo). Diferenças pequenas são sorte. Rode de novo e o ranking costuma mudar.</div>
+      ${S.bt.scm ? `<h3>📅 Mês no teste</h3>${rankMesList(S.bt.scm, false)}` : ''}
+      <div style="margin-top:12px"><button class="btn sec" onclick="usarBT()">Usar como ponto de partida do ranking</button></div>`;
+  }
+  return h + `</div><div class="card"><h2>As estratégias</h2>${STRATS.map(s => `<p style="margin:8px 0"><b>${s.nome}</b><br><span class="mu">${s.desc}</span></p>`).join('')}<h3>📅 Do mês</h3>${MSTRATS.map(s => `<p style="margin:8px 0"><b>${s.nome}</b><br><span class="mu">${s.desc}</span></p>`).join('')}</div>`;
+}
+function usarBT() { S.score = JSON.parse(JSON.stringify(S.bt.sc)); S.scoreMes = JSON.parse(JSON.stringify(S.bt.scm || {})); save(); toast('Ranking atualizado'); render(); }
+
+function vNumeros() {
+  if (!S.draws.length) return `<div class="card"><p class="mu">Baixe o histórico ou importe a planilha em Ajustes para ver as estatísticas.</p></div>`;
+  const h = hist(), J = S.cfg.janela, all = UI.numJ === 'todos', cnt = all ? h.cnt : h.recentCount(J), n = all ? h.n : Math.min(J, h.n), R = h.ranges();
+  const fr = cnt.slice(1).map(c => c / n), mn = Math.min(...fr), mx = Math.max(...fr);
+  const cell = i => { const t = (fr[i] - mn) / ((mx - mn) || 1); return `<div style="background:${cor(t)}"><b>${pad(i + 1)}</b><span>${pct(fr[i])}</span><span>atr. ${h.atraso(i + 1)}</span></div>`; };
+  const cm = all ? h.cntM : h.recentMes(J), frm = cm.slice(1).map(c => c / n), mnm = Math.min(...frm), mxm = Math.max(...frm);
+  const cellM = i => { const t = (frm[i] - mnm) / ((mxm - mnm) || 1); return `<div style="background:${cor(t)}"><b>${MES3(i + 1)}</b><span>${pct(frm[i])}</span><span>atr. ${h.atrasoMes(i + 1)}</span></div>`; };
+  let html = `<div class="card"><h2>Frequência</h2><div class="seg"><button class="${all ? 'on' : ''}" onclick="UI.numJ='todos';render()">Todos (${h.n})</button><button class="${all ? '' : 'on'}" onclick="UI.numJ='rec';render()">Últimos ${J}</button></div>
+    <div class="heat">${Array.from({ length: NUM }, (_, i) => cell(i)).join('')}</div>
+    <p class="mu" style="margin:10px 0 0">% = em quantos sorteios a dezena saiu. Atr. (atraso) = concursos seguidos sem sair. O esperado para qualquer dezena é ${pct(SORT / NUM)}.</p>
+    <h3>📅 Mês de Sorte</h3><div class="heat m">${Array.from({ length: 12 }, (_, i) => cellM(i)).join('')}</div>
+    <p class="mu" style="margin:10px 0 0">O esperado para qualquer mês é ${pct(PMES)}.</p></div>`;
+  if (R) html += `<div class="card"><h2>Padrões típicos</h2><p class="mu" style="margin-top:0">Faixas onde caem 80% dos sorteios (usadas pelos filtros):</p>
+    ${[['Pares', R.p], ['Soma das dezenas', R.s], ['Sequências (vizinhas, tipo 14-15)', R.sq], ['Primos', R.q], ['Repetidos do anterior', R.r]].map(([a, b]) => `<div class="row sp" style="padding:6px 0;border-top:1px solid var(--line)"><span>${a}</span><b>${b[0]} a ${b[1]}</b></div>`).join('')}
+    <h3>Último sorteio (#${S.draws.at(-1).c})</h3>${balls(h.lastMask, 0, S.draws.at(-1).ms)}</div>`;
+  return html;
+}
+
+function vAjustes() {
+  const c = S.cfg, last = S.draws.at(-1);
+  return `<div class="card"><h2>Resultados automáticos</h2><p class="mu" style="margin-top:0">O app busca o último resultado na internet sempre que você abre, confere suas pastas e mostra a data do próximo sorteio.</p>
+    <p class="mu">${syncTxt()}</p><div class="grid2"><button class="btn" onclick="sincronizar(true)">Buscar agora</button><button class="btn sec" onclick="baixarHistorico()">Baixar histórico completo</button></div></div>
+  ${diagCard()}
+  <div class="card"><h2>Sorteios</h2><p class="mu" style="margin-top:0">${S.draws.length ? `${S.draws.length} concursos carregados · último: <b>#${last.c}</b>` : 'Nenhum sorteio carregado.'}</p>
+    <label class="btn" style="display:block;text-align:center">Importar planilha (.xlsx, .csv, .htm)<input type="file" accept=".xlsx,.xls,.csv,.txt,.htm,.html,.json" hidden onchange="this.files[0]&&importFile(this.files[0]);this.value=''"></label>
+    <label class="f">Ou cole os resultados (uma linha por concurso: número + 7 dezenas + mês)</label><textarea id="pasteD" placeholder="1350 03 08 12 19 22 27 30 novembro"></textarea>
+    <div style="margin-top:8px"><button class="btn sec" onclick="importText()">Adicionar</button></div>
+    <a href="https://loterias.caixa.gov.br/Paginas/Dia-de-Sorte.aspx" target="_blank" rel="noopener" style="display:block;margin-top:12px;font-size:13px">Baixar planilha no site da Caixa</a></div>
+  <div class="card"><h2>Jogo</h2><div class="grid2">
+    <div><label class="f">Jogos por concurso</label><input type="number" min="1" max="50" value="${c.jogos}" onchange="setC('jogos',this.value)"></div>
+    <div><label class="f">Preço da aposta (7 dezenas)</label><input type="number" step="0.5" value="${c.preco}" onchange="setC('preco',this.value)"></div>
+    <div><label class="f">Janela "recentes"</label><input type="number" min="5" max="200" value="${c.janela}" onchange="setC('janela',this.value)"></div>
+    <div><label class="f">Dezenas da previsão por jogo</label><input type="number" min="4" max="6" value="${c.prevFix}" onchange="setC('prevFix',Math.min(6,Math.max(4,+this.value||5)))"></div>
+    <div><label class="f">Custo por concurso</label><input disabled value="${brl(c.jogos * c.preco)}"></div>
+    <div><label class="f">Limite por mês (0 = sem)</label><input type="number" min="0" step="10" inputmode="decimal" value="${c.limite || 0}" onchange="setC('limite',this.value)"></div>
+    <div><label class="f">Apostas fecham (seg–sex, h)</label><input type="number" min="0" max="23" value="${c.fecha}" onchange="setC('fecha',Math.min(23,Math.max(0,+this.value||0)))"></div>
+    <div><label class="f">Sorteio de domingo: fecha no sábado às (h)</label><input type="number" min="0" max="23" value="${c.fechaVes}" onchange="setC('fechaVes',Math.min(23,Math.max(0,+this.value||0)))"></div></div>
+    <h3>Prêmios de reserva</h3><p class="mu" style="margin:0 0 4px;font-size:12.5px">Quando a API traz o rateio real de um concurso, o app usa o valor real. Estes valores só são usados quando não há rateio. 4, 5 acertos e o mês são fixos na Caixa.</p><div class="grid2">
+    ${[4, 5, 6, 7].map(k => `<div><label class="f">${k} acertos</label><input type="number" value="${c['p' + k]}" onchange="setC('p${k}',this.value)"></div>`).join('')}
+    <div><label class="f">📅 Mês de Sorte</label><input type="number" step="0.5" value="${c.pm}" onchange="setC('pm',this.value)"></div></div></div>
+  <div class="card"><h2>Backup</h2><p class="mu" style="margin-top:0">Os dados ficam só neste celular. Faça backup de vez em quando.</p>
+    <div class="grid2"><button class="btn sec" onclick="copiar(JSON.stringify(S))">Copiar backup</button><button class="btn sec" onclick="baixar()">Baixar arquivo</button></div>
+    <label class="f">Restaurar (cole o backup ou importe o .json acima)</label><textarea id="rest"></textarea>
+    <div style="margin-top:8px"><button class="btn sec" onclick="restore($('#rest').value)">Restaurar</button></div></div>
+  <div class="card"><h2>Zerar</h2><div class="grid2"><button class="btn danger" onclick="zerar('placar')">Zerar ranking</button><button class="btn danger" onclick="zerar('tudo')">Apagar tudo</button></div><p class="mu" id="zmsg"></p></div>
+  <p class="mu" style="text-align:center">Uso pessoal. Loteria é sorte: nenhum método muda a chance de cada jogo.</p>
+  <p class="mu" style="text-align:center;margin-top:4px">Dia de Sorte Lab · <b>versão ${VERSAO}</b></p>`;
+}
+function setC(k, v) { S.cfg[k] = Math.max(['preco', 'limite', 'fecha', 'fechaVes', 'p4', 'p5', 'p6', 'p7', 'pm'].includes(k) ? 0 : 1, +v || 0); save(); render(); }
+function importText() { const d = rowsToDraws(textRows($('#pasteD').value)); if (!d.length) return toast('Não achei sorteios no texto (preciso das 7 dezenas e do mês)'); const r = mergeDraws(d); abreRodada(); toast(`${r.add} concursos novos`); render(); }
+function baixar() { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'diasorte-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); } catch (e) { toast('Use "Copiar backup"'); } }
+function restore(t) { try { if (String(t).length > 20e6) throw 0; const o = JSON.parse(t); if (!o || !Array.isArray(o.draws)) throw 0; S = limpa(o); migra(); _Hn = -1; _DMv++; save(); toast('Backup restaurado'); render(); } catch (e) { toast('Backup inválido'); } }
+let zConf = null;
+function zerar(o) {
+  if (zConf !== o) { zConf = o; $('#zmsg').textContent = 'Toque de novo para confirmar.'; return; }
+  zConf = null; if (o === 'tudo') S = DEF(); else { S.score = {}; S.scoreMes = {}; S.bt = null; } _Hn = -1; _DMv++; save(); toast('Feito'); render();
+}
+
+function render() {
+  try { atualizaPrevisoes(); } catch (e) {}
+  try { garanteSombras(); } catch (e) {}
+  try { fechaNovos(); } catch (e) {}
+  nav();
+  $('#hdr').innerHTML = S.draws.length ? `último #${S.draws.at(-1).c}` : '';
+  $('#app').innerHTML = ({ ajuda: vAjuda, jogar: vJogar, salvos: vSalvos, resultado: vResultado, ranking: vRanking, numeros: vNumeros, ajustes: vAjustes })[UI.tab]();
+}
+try { history.replaceState({ n: 0 }, '', '#jogar'); } catch (e) {}
+render();
+sincronizar(false);
+setTimeout(calibrar, 800);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(false); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
