@@ -120,6 +120,11 @@ a{color:#ffc56b}
 .ultcard{border-color:rgba(61,220,151,.35)}
 .tags{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13.5px;color:#dcd0bb}
 .lnk{background:none;border:0;color:#ffab7a;font:600 12px system-ui;padding:0}
+.estr{font-size:11.5px;color:#ffd28a;background:rgba(224,160,48,.14);border-radius:99px;padding:1px 8px;margin-left:6px;font-weight:600;white-space:nowrap}
+.game.win{position:relative;border:1.5px solid rgba(61,220,151,.65);border-radius:16px;padding:12px;margin:12px -6px;background:linear-gradient(135deg,rgba(61,220,151,.16),rgba(224,160,48,.07));box-shadow:0 0 0 3px rgba(61,220,151,.08),0 6px 22px rgba(61,220,151,.16)}
+.game.win .lbl{color:var(--tx);align-items:center;margin-bottom:8px}
+.winbadge{display:inline-block;font:700 12.5px system-ui;letter-spacing:.2px;padding:4px 10px;border-radius:99px;background:var(--ok);color:#06281a;white-space:nowrap}
+.game+.game.win,.game.win+.game{border-top:0}
 </style>
 </head>
 <body>
@@ -161,11 +166,11 @@ function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.class
 
 /* ================= estado ================= */
 const KEY = 'diasorte-v1';
-const VERSAO = 1; // acompanha o cache do sw.js (diasorte-v1)
+const VERSAO = 2; // acompanha o cache do sw.js (diasorte-v2)
 const DEF = () => ({ draws: [], rounds: [], score: {}, scoreMes: {}, bt: null, prevs: [], cfg: { jogos: 2, preco: 2.5, p4: 5, p5: 25, p6: 3000, p7: 1500000, pm: 2.5, janela: 20, prevFix: 5, limite: 0, fecha: 20, fechaVes: 22 } });
 const okData = v => typeof v === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => '&#' + ch.charCodeAt(0) + ';');
-const IDS = ['aleat', 'padrao', 'quentes', 'recentes', 'atrasados', 'previsao'], MIDS = ['aleat', 'mquente', 'mrecente', 'matras'];
+const IDS = ['aleat', 'padrao', 'quentes', 'recentes', 'atrasados', 'previsao', 'cobertura', 'otimiza'], MIDS = ['aleat', 'mquente', 'mrecente', 'matras'];
 // quem vota na previsão (dezenas e mês)
 const VOTANTES = ['quentes', 'recentes', 'atrasados'], VOTANTES_M = ['mquente', 'mrecente', 'matras'];
 // Valida tudo que vem do armazenamento ou de um backup: só números, ids conhecidos e datas no formato dd/mm/aaaa
@@ -192,7 +197,8 @@ function limpa(o) {
     if (obj(r.smes)) for (const k of MIDS) if (Array.isArray(r.smes[k])) smes[k] = r.smes[k].map(mes).filter(Boolean);
     const res = r.res == null ? null : m7(r.res), resMs = res ? mes(r.resMs) : null;
     const x = { id: I(r.id), c: I(r.c), ts: N(r.ts, Date.now()), strat: sid(r.strat), stratMes: mid(r.stratMes), shadow, smes, mine: [], preco: Math.max(0, N(r.preco, out.cfg.preco)), res: res && resMs ? res : null, resMs: res && resMs ? resMs : null };
-    x.lotes = arr(r.lotes).filter(obj).map(l => ({ id: I(l.id), ts: N(l.ts, Date.now()), strat: sid(l.strat), stratMes: mid(l.stratMes), prev: !!l.prev, fora: !!l.fora, teim: obj(l.teim) && I(l.teim.n) > 1 ? { g: I(l.teim.g), i: Math.min(24, Math.max(1, I(l.teim.i, 1))), n: Math.min(24, Math.max(2, I(l.teim.n))) } : undefined, jogos: arr(l.jogos).filter(obj).map(j => ({ m: mask(j.m), ms: mes(j.ms), st: ['novo', 'salvo', 'rasc'].includes(j.st) ? j.st : 'rasc', sel: !!j.sel })).filter(j => j.m && j.ms) })).filter(l => l.id > 0);
+    const limpaFech = l => { if (!obj(l.fech)) return undefined; const g = [...new Set(arr(l.fech.g).map(x => I(x)).filter(x => x >= 1 && x <= NUM))].sort((a, b) => a - b); if (g.length < 11 || g.length > 13) return undefined; const fr = v => Math.min(1, Math.max(0, N(v))); return { g, gar: Math.min(SORT, Math.max(0, I(l.fech.gar))), frac4: fr(l.fech.frac4), frac5: fr(l.fech.frac5), frac6: fr(l.fech.frac6) }; };
+    x.lotes = arr(r.lotes).filter(obj).map(l => ({ id: I(l.id), ts: N(l.ts, Date.now()), strat: sid(l.strat), stratMes: mid(l.stratMes), prev: !!l.prev, fora: !!l.fora, mix: !!l.mix, fech: limpaFech(l), teim: obj(l.teim) && I(l.teim.n) > 1 ? { g: I(l.teim.g), i: Math.min(24, Math.max(1, I(l.teim.i, 1))), n: Math.min(24, Math.max(2, I(l.teim.n))) } : undefined, jogos: arr(l.jogos).filter(obj).map(j => ({ m: mask(j.m), ms: mes(j.ms), st: ['novo', 'salvo', 'rasc'].includes(j.st) ? j.st : 'rasc', sel: !!j.sel, e: IDS.includes(j.e) ? j.e : undefined })).filter(j => j.m && j.ms) })).filter(l => l.id > 0);
     return x;
   }).filter(r => r.id > 0 && r.c > 0);
   out.score = scs(o.score); out.scoreMes = scm(o.scoreMes);
@@ -273,7 +279,9 @@ const STRATS = [
   { id: 'quentes', nome: 'Mais sorteados', desc: 'Favorece as dezenas que mais saíram na história toda + filtros de padrão.', filtro: true, w: h => zw(h.cnt, .8) },
   { id: 'recentes', nome: 'Quentes recentes', desc: 'Favorece as dezenas que mais saíram nos últimos concursos + filtros.', filtro: true, w: h => zw(h.recentCount(S.cfg.janela), .8) },
   { id: 'atrasados', nome: 'Atrasados', desc: 'Favorece as dezenas que estão há mais concursos sem sair + filtros.', filtro: true, w: h => [0, ...Array.from({ length: NUM }, (_, i) => 1 + .5 * h.atraso(i + 1))] },
-  { id: 'previsao', nome: 'Em volta da previsão', desc: 'Cada jogo usa várias dezenas da previsão 🔮 (5 das 7 por padrão, ajustável em Ajustes) e completa com a beirada e outras. Fica em observação: só pode escolher seus jogos depois que a previsão provar, ao vivo, que acerta acima da sorte (100+ previsões conferidas e média acima da margem).', trava: true, filtro: true, w: null, prev: true }
+  { id: 'previsao', nome: 'Em volta da previsão', desc: 'Cada jogo usa várias dezenas da previsão 🔮 (5 das 7 por padrão, ajustável em Ajustes) e completa com a beirada e outras. Fica em observação: só pode escolher seus jogos depois que a previsão provar, ao vivo, que acerta acima da sorte (100+ previsões conferidas e média acima da margem).', trava: true, filtro: true, w: null, prev: true },
+  { id: 'cobertura', nome: 'Cobertura equilibrada', desc: 'Não prevê números: espalha os jogos para cobrir o máximo de combinações de 5 e 6 dezenas, com cada dezena aparecendo quase o mesmo número de vezes, meses equilibrados entre os jogos e sem filtro de padrões típicos. A média esperada continua 1,58 por jogo.', filtro: false, w: null, cob: true },
+  { id: 'otimiza', nome: 'Cobertura otimizada 5/6', desc: 'Não prevê números: monta o conjunto com busca gulosa + melhoria local, minimizando a sobreposição entre jogos e equilibrando a frequência das dezenas e dos meses, para maximizar as combinações distintas de 5 e 6 dezenas cobertas e a chance de pelo menos um 5+/6+ no conjunto. A média esperada continua 1,58 por jogo.', filtro: false, w: null, otim: true }
 ];
 const SN = id => (STRATS.find(s => s.id === id) || {}).nome || esc(id);
 /* ================= estratégias do Mês de Sorte ================= */
@@ -297,8 +305,11 @@ function passa(m, R, h) {
   if (h.n > 0 && !ok(pop(m & h.lastMask), R.r)) return false;
   return true;
 }
-function gerar(h, sid, k, excl = [], sc = S.score) {
-  const st = STRATS.find(s => s.id === sid), w = st.w ? st.w(h) : null, R = st.filtro ? h.ranges() : null, P = st.prev ? consenso(h, sc) : null;
+function gerar(h, sid, k, excl = [], sc = S.score, viz = []) {
+  const st0 = STRATS.find(s => s.id === sid);
+  if (st0 && st0.cob) return gerarCobertura(k, excl, viz);
+  if (st0 && st0.otim) return gerarOtimizador(k, excl, viz);
+  const st = st0, w = st.w ? st.w(h) : null, R = st.filtro ? h.ranges() : null, P = st.prev ? consenso(h, sc) : null;
   // jogos parecidos demais entre si são evitados: no máximo 4 dezenas iguais. Na "Em volta da previsão" todos usam
   // várias dezenas da previsão, então o limite acompanha (4 a 6). Ordem de prioridade se não der para cumprir tudo:
   // 1º sem repetir jogo, 2º dentro dos filtros, 3º pouca sobreposição. Se não der, gera menos jogos (e avisa) em vez de sair dos filtros
@@ -307,10 +318,180 @@ function gerar(h, sid, k, excl = [], sc = S.score) {
     g++; const m = P ? amostraPrev(P) : amostra(w);
     if (tem.has(m) || ex.has(m)) continue;
     if (R && !passa(m, R, h)) continue;
-    if (g < 15000 && out.some(o => pop(o & m) > lim)) continue;
+    if (g < 15000 && (out.some(o => pop(o & m) > lim) || (viz || []).some(o => pop(o & m) > lim))) continue;
     out.push(m); tem.add(m);
   }
   return out;
+}
+
+
+/* ================= cobertura equilibrada + otimizada 5/6 (v2) ================= */
+// Ideia honesta: nenhum jogo prevê o sorteio. O que dá para melhorar é
+// espalhar os jogos: cada jogo cobre 21 subconjuntos de 5 dezenas e 7 de 6.
+// Dois jogos só repetem um subconjunto de 5 se tiverem 5+ dezenas iguais,
+// então o teto de sobreposição de 4 garante todos os subconjuntos de 5 e 6
+// distintos. O ganho real vem de reduzir a sobreposição média e equilibrar
+// a frequência de cada dezena (e dos meses), para os jogos não acertarem ou
+// errarem todos juntos. A média esperada continua 1,58 por jogo.
+function subMasks(m, r) {
+  const ns = toNums(m), out = [];
+  const comb = (i, pre) => { if (pre.length === r) { out.push(toMask(pre)); return; } for (let j = i; j <= ns.length - (r - pre.length); j++) comb(j + 1, [...pre, ns[j]]); };
+  comb(0, []); return out;
+}
+const sub6Masks = m => { const r = []; for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) r.push(m ^ (1 << (i - 1))); return r; };
+const sub5Masks = m => { const ns = toNums(m), r = []; for (let a = 0; a < ns.length; a++) for (let b = a + 1; b < ns.length; b++) r.push(m ^ (1 << (ns[a] - 1)) ^ (1 << (ns[b] - 1))); return r; };
+// meses equilibrados: cada mês aparece quase o mesmo número de vezes
+// (com 12+ jogos, todos os meses aparecem pelo menos uma vez)
+function mesesEquilibrados(k) {
+  const base = Array.from({ length: k }, (_, i) => i % 12 + 1);
+  for (let i = base.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [base[i], base[j]] = [base[j], base[i]]; }
+  return base;
+}
+// sorteio rápido de 7 dezenas (embaralhamento parcial), para os candidatos da cobertura
+function amostraRapida() { const a = Array.from({ length: NUM }, (_, i) => i + 1); for (let i = 0; i < SORT; i++) { const j = i + (Math.random() * (NUM - i) | 0); [a[i], a[j]] = [a[j], a[i]]; } return toMask(a.slice(0, SORT)); }
+function gerarCobertura(k, excl = [], viz = []) {
+  const ex = new Set(excl), out = [], tem = new Set(), cob5 = new Set(), cob6 = new Set(), freq = Array(NUM + 1).fill(0), vizM = viz || [];
+  for (const m of vizM) { for (const s of sub5Masks(m)) cob5.add(s); for (const s of sub6Masks(m)) cob6.add(s); for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) freq[i]++; }
+  while (out.length < k) {
+    let best = null, bestScore = -Infinity;
+    for (let t = 0; t < (k <= 10 ? 20 : 80); t++) {
+      const m = amostraRapida();
+      if (tem.has(m) || ex.has(m)) continue;
+      if (out.some(o => pop(o & m) > 4) || vizM.some(o => pop(o & m) > 4)) continue;
+      let novos = 0; for (const s of sub5Masks(m)) if (!cob5.has(s)) novos++; for (const s of sub6Masks(m)) if (!cob6.has(s)) novos += 3;
+      let somaFreq = 0, maxOv = 0;
+      for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) somaFreq += freq[i];
+      for (const o of out) maxOv = Math.max(maxOv, pop(o & m));
+      const score = novos * 100 - somaFreq * 2 - maxOv * 5 + Math.random() * 0.5;
+      if (score > bestScore) { bestScore = score; best = m; }
+    }
+    if (!best) break;
+    out.push(best); tem.add(best);
+    for (const s of sub5Masks(best)) cob5.add(s); for (const s of sub6Masks(best)) cob6.add(s);
+    for (let i = 1; i <= NUM; i++) if (best & (1 << (i - 1))) freq[i]++;
+  }
+  return out;
+}
+// chance honesta de pelo menos um prêmio de faixa k+ com N jogos (aprox. independência)
+const P_GE = k => { let p = 0; for (let j = k; j <= SORT; j++) p += PROB[j]; return p; };
+const chanceGE = (k, n) => 1 - Math.pow(1 - P_GE(k), n);
+const chanceMesN = n => 1 - Math.pow(1 - PMES, n);
+const pctF = v => { const x = v * 100, d = x >= 10 ? 1 : x >= 0.1 ? 2 : 4; return x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%'; };
+function coberturaStats(jogos) { // jogos: [{m, ms}]
+  if (!jogos || !jogos.length) return null;
+  const cob5 = new Set(), cob6 = new Set(), freq = Array(NUM + 1).fill(0), fm = Array(13).fill(0);
+  for (const j of jogos) { const m = j.m ?? j; for (const s of sub5Masks(m)) cob5.add(s); for (const s of sub6Masks(m)) cob6.add(s); for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) freq[i]++; if (j.ms) fm[j.ms]++; }
+  const vals = freq.slice(1), vms = fm.slice(1);
+  return { n: jogos.length, d5: cob5.size, max5: jogos.length * 21, d6: cob6.size, max6: jogos.length * 7, freq, mn: Math.min(...vals), mx: Math.max(...vals), meses: vms.filter(x => x > 0).length, mnMes: Math.min(...vms), mxMes: Math.max(...vms) };
+}
+function coberturaHTML(jogos, preco) {
+  const st = coberturaStats(jogos); if (!st) return '';
+  const lista = st.freq.slice(1).map((c, i) => pad(i + 1) + ':' + c).join(' ');
+  return `<div class="conta">🎯 <b>Cobertura deste conjunto:</b> ${st.n} jogo(s) · ${st.d5.toLocaleString('pt-BR')} subconjuntos distintos de 5 dezenas (máx. ${st.max5.toLocaleString('pt-BR')}) e ${st.d6.toLocaleString('pt-BR')} de 6 (máx. ${st.max6.toLocaleString('pt-BR')}) · cada dezena aparece de ${st.mn} a ${st.mx} vezes · meses: ${st.meses} de 12 (${st.mnMes} a ${st.mxMes} vez(es) cada).<br>Chance honesta (aprox.) de pelo menos um <b>5+</b>: <b>≈ ${pctF(chanceGE(5, st.n))}</b> · pelo menos um <b>6+</b>: <b>≈ ${pctF(chanceGE(6, st.n))}</b> · custo ${brl(st.n * (preco || S.cfg.preco))}. <span class="mu">Isso não prevê números, não garante acerto e não muda a média esperada de 1,58 por jogo.${st.meses === 12 ? ' Como todos os 12 meses aparecem, o prêmio do mês (valor da aposta) vem em pelo menos um jogo — bem menos que o custo do lote.' : ''}</span><br><span class="mu" style="font-size:11.5px">Frequência por dezena — ${esc(lista)}</span></div>`;
+}
+/* ================= cobertura otimizada 5/6 (v2) ================= */
+// Busca gulosa + trocas locais que só aceitam melhora, minimizando um custo
+// convexo de sobreposição entre jogos (2,4^sobreposição) e o desequilíbrio
+// de frequência das dezenas, com teto de 4 dezenas iguais entre jogos.
+const custoPar = o => Math.pow(2.4, o);
+function gerarOtimizador(k, excl = [], viz = []) {
+  const ex = new Set(excl), vizM = viz || [], out = [], tem = new Set(), freq = Array(NUM + 1).fill(0);
+  for (const m of vizM) for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) freq[i]++;
+  const trials = k <= 10 ? 20 : 45;
+  while (out.length < k) {
+    let best = null, bs = Infinity;
+    for (let t = 0; t < trials; t++) {
+      const m = amostraRapida();
+      if (tem.has(m) || ex.has(m)) continue;
+      if (out.some(o => pop(o & m) > 4) || vizM.some(o => pop(o & m) > 4)) continue;
+      let c = 0; for (const o of out) c += custoPar(pop(o & m)); for (const o of vizM) c += custoPar(pop(o & m));
+      let sf = 0; for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) sf += freq[i];
+      c += sf * 1.5;
+      if (c < bs) { bs = c; best = m; }
+    }
+    if (!best) break;
+    out.push(best); tem.add(best);
+    for (let i = 1; i <= NUM; i++) if (best & (1 << (i - 1))) freq[i]++;
+  }
+  // melhoria local incremental: troca um jogo se o custo total cair
+  const alvo = (out.length + vizM.length) * SORT / NUM;
+  const custoJogo = (m, idx) => { let c = 0; for (let j = 0; j < out.length; j++) if (j !== idx) c += custoPar(pop(out[j] & m)); for (const o of vizM) c += custoPar(pop(o & m)); return c; };
+  const varDelta = (velho, novo) => {
+    let d = 0; const afet = new Set([...toNums(velho), ...toNums(novo)]);
+    for (const n of afet) { const antes = freq[n], depois = antes - ((velho >> (n - 1)) & 1) + ((novo >> (n - 1)) & 1); d += 3 * ((depois - alvo) ** 2 - (antes - alvo) ** 2); }
+    return d;
+  };
+  const swaps = out.length <= 10 ? 150 : out.length <= 100 ? 6000 : 9000;
+  for (let s2 = 0; s2 < swaps && out.length > 1; s2++) {
+    const idx = Math.random() * out.length | 0, cand = amostraRapida(), velho = out[idx];
+    if (tem.has(cand) || ex.has(cand)) continue;
+    if (out.some((o, j) => j !== idx && pop(o & cand) > 4) || vizM.some(o => pop(o & cand) > 4)) continue;
+    if (custoJogo(cand, idx) - custoJogo(velho, idx) + varDelta(velho, cand) < 0) {
+      tem.delete(velho); tem.add(cand); out[idx] = cand;
+      for (let i = 1; i <= NUM; i++) freq[i] += ((cand >> (i - 1)) & 1) - ((velho >> (i - 1)) & 1);
+    }
+  }
+  return out;
+}
+/* ================= fechamento condicional (v2) ================= */
+// Jogos de 7 dezenas dentro de um grupo de 11 a 13. A garantia exibida é
+// calculada por enumeração exata de TODOS os sorteios em que 6+ dezenas
+// caem no grupo. Como os jogos só usam dezenas do grupo, um sorteio com
+// exatamente 6 no grupo vale o mesmo para qualquer dezena de fora: basta
+// enumerar os subconjuntos de 6 do grupo (peso = nº de dezenas de fora) e
+// os de 7 do grupo (peso 1). Nada de garantia de fachada: o app mostra o
+// mínimo real de acertos nesses casos e a fração coberta em cada faixa.
+// O mês fica fora da garantia (meses equilibrados entre os jogos).
+function fechCasos(G) {
+  const fora = NUM - G.length, casos = [];
+  const comb = (arr, r, pre, out) => { if (!r) { out.push(pre); return; } for (let i = 0; i <= arr.length - r; i++) comb(arr.slice(i + 1), r - 1, [...pre, arr[i]], out); };
+  const t6 = [], t7 = []; comb(G, 6, [], t6); comb(G, 7, [], t7);
+  for (const t of t6) casos.push({ m: toMask(t), w: fora });
+  for (const t of t7) casos.push({ m: toMask(t), w: 1 });
+  return casos;
+}
+// chance honesta da condição (6+ das sorteadas no grupo): [C(g,6)*(31-g) + C(g,7)] / C(31,7)
+const pCondFech = g => (C(g, 6) * (NUM - g) + C(g, 7)) / C(NUM, SORT);
+function garantiaFechamento(jogos, G) {
+  const casos = fechCasos(G); let min = SORT, tot = 0; const cov = { 4: 0, 5: 0, 6: 0 };
+  for (const cs of casos) {
+    let mx = 0; for (const g of jogos) { const h = pop(g & cs.m); if (h > mx) mx = h; if (mx === SORT) break; }
+    if (mx < min) min = mx; tot += cs.w;
+    for (const f of [4, 5, 6]) if (mx >= f) cov[f] += cs.w;
+  }
+  return { gar: jogos.length ? min : 0, frac4: cov[4] / tot, frac5: cov[5] / tot, frac6: cov[6] / tot, casos: tot, pCond: pCondFech(G.length) };
+}
+async function gerarFechamento(G, k, excl = [], prog) {
+  const casos = fechCasos(G), ex = new Set(excl), out = [], tem = new Set();
+  const cov5 = new Uint8Array(casos.length), cov4 = new Uint8Array(casos.length), freq = Array(NUM + 1).fill(0);
+  const trials = k > 100 ? 20 : 30;
+  const amostraGrupo = () => { const a = G.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return toMask(a.slice(0, SORT)); };
+  while (out.length < k) {
+    let best = null, bs = -Infinity;
+    for (let t = 0; t < trials; t++) {
+      const m = amostraGrupo();
+      if (tem.has(m) || ex.has(m)) continue;
+      let sc2 = 0;
+      for (let i = 0; i < casos.length; i++) { const h = pop(m & casos[i].m); if (h >= 5 && !cov5[i]) sc2 += 10 * casos[i].w; else if (h === 4 && !cov4[i]) sc2 += casos[i].w; }
+      let sf = 0; for (const n of G) if (m & (1 << (n - 1))) sf += freq[n];
+      sc2 -= sf * 2;
+      if (sc2 > bs) { bs = sc2; best = m; }
+    }
+    if (!best) break;
+    out.push(best); tem.add(best);
+    for (let i = 0; i < casos.length; i++) { const h = pop(best & casos[i].m); if (h >= 5) cov5[i] = 1; if (h >= 4) cov4[i] = 1; }
+    for (const n of G) if (best & (1 << (n - 1))) freq[n]++;
+    if (prog && out.length % 10 === 0) { prog(out.length, k); await sleep(); }
+  }
+  return out;
+}
+/* ================= chance por orçamento (v2) ================= */
+function orcamentoHTML(k) {
+  const linha = (id, rot, v) => `<div class="row sp" style="padding:3px 0"><span>${rot}</span><b id="${id}">≈ ${pctF(v)}</b></div>`;
+  return `<div class="conta" id="orcBox">💰 <b>Orçamento:</b> <span id="orcN">${k}</span> jogo(s) · custo <b id="orcCusto">${brl(k * S.cfg.preco)}</b> (aposta de ${brl(S.cfg.preco)}, ajustável em Ajustes)<br>
+  <span class="mu">Chance de pelo menos um prêmio no concurso:</span>
+  ${linha('orcP4', '4+ acertos', chanceGE(4, k))}${linha('orcP5', '5+ acertos', chanceGE(5, k))}${linha('orcP6', '6+ acertos', chanceGE(6, k))}${linha('orcP7', '7 acertos', chanceGE(7, k))}${linha('orcPM', '📅 mês certo', chanceMesN(k))}
+  <span class="mu">Aproximação 1−(1−p)ⁿ, como se os jogos fossem independentes (p = chance de 1 jogo: 4+ ≈ ${pctF(P_GE(4))}, 5+ ≈ ${pctF(P_GE(5))}, 6+ ≈ ${pctF(P_GE(6))}, 7 = 1 em ${C(NUM, SORT).toLocaleString('pt-BR')}, mês = 1 em 12). Com cobertura otimizada a chance real fica um pouco acima disso; sem garantia de acerto.</span></div>`;
 }
 
 /* ================= placar das estratégias ================= */
@@ -706,32 +887,105 @@ function checaLimite(custo, chave) {
 }
 // quantidade pedida na tela: de 1 a 200 (vazio = a quantidade padrão de Ajustes)
 const qtdJogos = () => Math.min(200, Math.max(1, Math.trunc(+UI.qtd) || S.cfg.jogos || 2));
-function qtdLabel(el) { UI.qtd = +el.value; const k = qtdJogos(), b = document.getElementById('gbtn'); if (b) b.textContent = `Gerar ${k} jogo(s) · ${brl(k * S.cfg.preco)}` + (+el.value > 200 ? ' (máx. 200)' : ''); }
-function gerarMais() {
-  const h = hist(), k = qtdJogos(), sid = lider(), mid = liderMes(), r = garanteRodada();
-  const usados = r.lotes.flatMap(l => l.jogos.map(j => j.m));
-  const g = gerar(h, sid, k, usados);
-  if (!g.length) return toast('Não há mais jogos diferentes para gerar neste concurso com essa estratégia');
-  const ms = gerarMes(h, mid, g.length);
-  r.lotes.push({ id: uid(), ts: Date.now(), strat: sid, stratMes: mid, jogos: g.map((m, i) => ({ m, ms: ms[i], st: 'novo', sel: true })) });
+function qtdLabel(el) {
+  UI.qtd = +el.value; const k = qtdJogos(), b = document.getElementById('gbtn'), mx = document.getElementById('mixprev');
+  if (b) b.textContent = `Gerar ${k} jogo(s) · ${brl(k * S.cfg.preco)}` + (+el.value > 200 ? ' (máx. 200)' : '');
+  if (mx) mx.textContent = '🧩 ' + misturaTxt(k);
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('orcN', k); set('orcCusto', brl(k * S.cfg.preco));
+  set('orcP4', '≈ ' + pctF(chanceGE(4, k))); set('orcP5', '≈ ' + pctF(chanceGE(5, k))); set('orcP6', '≈ ' + pctF(chanceGE(6, k))); set('orcP7', '≈ ' + pctF(chanceGE(7, k))); set('orcPM', '≈ ' + pctF(chanceMesN(k)));
+  const sl = document.getElementById('qtdSlider'), inp = document.getElementById('qtdInput');
+  if (sl && el !== sl) sl.value = k; if (inp && el !== inp) inp.value = k;
+  const fb = document.getElementById('fechBtn'); if (fb) fb.textContent = `Gerar fechamento · ${k} jogo(s) · ${brl(k * S.cfg.preco)}`;
+}
+// mistura: os jogos são divididos entre as estratégias; quem está melhor no ranking faz mais jogos.
+// O Aleatório puro entra com 1 jogo a partir de 5 jogos (comparação dentro da própria pasta). Controles e estratégias travadas não entram.
+function mistura(k, sc = S.score) {
+  const r = ranking(sc).filter(x => !x.s.ctl && !travada(x.s)), dados = r.some(x => x.sc.js), M = r.length;
+  const cand = r.map((x, i) => ({ id: x.s.id, w: dados ? Math.pow(M - i, 1.5) : 1 }));
+  let resto = k; const out = [];
+  if (k >= 5) { out.push({ id: 'aleat', n: 1 }); resto--; }
+  const tot = cand.reduce((a, c) => a + c.w, 0), al = cand.map((c, i) => ({ id: c.id, i, n: Math.floor(resto * c.w / tot), f: resto * c.w / tot % 1 }));
+  let falta = resto - al.reduce((a, c) => a + c.n, 0);
+  [...al].sort((a, b) => b.f - a.f || a.i - b.i).slice(0, falta).forEach(c => c.n++);
+  return al.filter(c => c.n > 0).map(({ id, n }) => ({ id, n })).concat(out);
+}
+const misturaTxt = k => mistura(k).map(p => `${p.n} ${SN(p.id)}`).join(' · ');
+async function gerarMais() {
+  if (UI.gerando) return; UI.gerando = true;
+  const b = document.getElementById('gbtn'); if (b) { b.disabled = true; b.textContent = 'Gerando…'; }
+  await sleep();
+  try { gerarMaisSync(); } finally { UI.gerando = false; }
+}
+function gerarMaisSync() {
+  const h = hist(), k = qtdJogos(), mid = liderMes(), r = garanteRodada(), plano = mistura(k);
+  const usados = r.lotes.flatMap(l => l.jogos.map(j => j.m)), jogos = [], viz = [];
+  for (const p of plano) { const g = gerar(h, p.id, p.n, usados.concat(viz), S.score, viz); g.forEach(m => { jogos.push({ m, st: 'novo', sel: true, e: p.id }); viz.push(m); }); }
+  if (!jogos.length) return toast('Não há mais jogos diferentes para gerar neste concurso');
+  // meses: os jogos de cobertura ganham meses equilibrados entre si; os outros, o mês da estratégia líder do mês
+  const cob = jogos.filter(j => j.e === 'cobertura' || j.e === 'otimiza'), msCob = mesesEquilibrados(cob.length);
+  cob.forEach((j, i) => j.ms = msCob[i]);
+  const resto = jogos.filter(j => !j.ms), msResto = gerarMes(h, mid, resto.length);
+  resto.forEach((j, i) => j.ms = msResto[i]);
+  const lote = { id: uid(), ts: Date.now(), strat: plano[0].id, stratMes: mid, mix: true, jogos };
+  r.lotes.push(lote);
   save(); render();
-  if (g.length < k) toast(`Só deu para gerar ${g.length} de ${k} jogos diferentes com essa estratégia`, 4000);
+  toast(`📁 Lote fechado com ${jogos.length} jogo(s): confirme ou abra para ver`);
+  if (jogos.length < k) toast(`Só deu para gerar ${jogos.length} de ${k} jogos diferentes`, 4000);
 }
 function selJ(rid, lid, i) { const [, l] = findL(rid, lid); l.jogos[i].sel = !l.jogos[i].sel; save(); render(); }
 function selTodos(rid, lid, v) { const [, l] = findL(rid, lid); l.jogos.forEach(j => { if (j.st === 'novo') j.sel = v; }); save(); render(); }
 const TEIM = [1, 3, 6, 9, 12, 18, 24];
+// confirmar o lote fechado: marca todos os jogos novos e salva para apostar
+function confirmarLote(rid, lid) { const [, l] = findL(rid, lid); l.jogos.forEach(j => { if (j.st === 'novo') j.sel = true; }); guardar(rid, lid, 'salvo'); }
+function fechPadrao(tam) {
+  // grupo inicial: as 7 do último sorteio + as mais frequentes fora dele, até fechar o tamanho
+  const h = hist(), ult = S.draws.at(-1) ? S.draws.at(-1).n.slice() : [];
+  const resto = Array.from({ length: NUM }, (_, i) => i + 1).filter(n => !ult.includes(n)).sort((a, b) => h.cnt[b] - h.cnt[a]);
+  return new Set([...ult, ...resto.slice(0, tam - ult.length)]);
+}
+function setFechTam(tam) { UI.fechTam = tam; UI.fechSel = fechPadrao(tam); render(); }
+function togFech(n) {
+  if (!UI.fechSel) UI.fechSel = fechPadrao(UI.fechTam || 12);
+  if (UI.fechSel.has(n)) UI.fechSel.delete(n);
+  else if (UI.fechSel.size < (UI.fechTam || 12)) UI.fechSel.add(n);
+  else return toast(`O grupo do fechamento tem ${UI.fechTam || 12} dezenas`);
+  render();
+}
+async function gerarFechUI() {
+  if (UI.gerando) return;
+  if (!UI.fechSel) UI.fechSel = fechPadrao(UI.fechTam || 12);
+  const G = [...UI.fechSel].sort((a, b) => a - b);
+  if (G.length !== (UI.fechTam || 12)) return toast(`Escolha ${UI.fechTam || 12} dezenas para o grupo (tem ${G.length})`);
+  UI.gerando = true;
+  const b = document.getElementById('fechBtn'); if (b) { b.disabled = true; b.textContent = 'Gerando fechamento…'; }
+  await sleep();
+  try {
+    const k = qtdJogos(), r = garanteRodada(), usados = r.lotes.flatMap(l => l.jogos.map(j => j.m));
+    const gs = await gerarFechamento(G, k, usados, (feitos, tot) => { const e = document.getElementById('fechProg'); if (e) e.textContent = `Gerando… ${feitos}/${tot} jogos`; });
+    if (!gs.length) return toast('Não há mais jogos diferentes para gerar neste concurso');
+    const gar = garantiaFechamento(gs, G), ms = mesesEquilibrados(gs.length);
+    r.lotes.push({ id: uid(), ts: Date.now(), strat: 'otimiza', stratMes: 'aleat', fech: { g: G, gar: gar.gar, frac4: gar.frac4, frac5: gar.frac5, frac6: gar.frac6 }, jogos: gs.map((m, i) => ({ m, ms: ms[i], st: 'novo', sel: true, e: 'otimiza' })) });
+    save(); render();
+    toast(`📁 Fechamento pronto: garantia de ${gar.gar}+ se 6+ caírem no grupo`, 4500);
+  } finally { UI.gerando = false; }
+}
 function guardar(rid, lid, st) {
   { const [r0] = findL(rid, lid); if (encerrado(r0)) { fechaNovos(); render(); return avisoEncerrado(r0); } }
   const [r, l] = findL(rid, lid), marc = l.jogos.filter(j => j.st === 'novo' && j.sel), n = marc.length;
   if (!n) return toast('Marque algum jogo');
   const t = st === 'salvo' ? (UI.teim[lid] || 1) : 1, custo = marc.reduce((a, j) => a + custoJogo(j.m), 0);
   if (st === 'salvo' && !checaLimite(custo * t, `l${lid}:${n}:${t}`)) return;
+  // os não marcados continuam no lote fechado para você decidir depois
   marc.forEach(j => j.st = st);
-  l.jogos = l.jogos.filter(j => j.st !== 'novo'); r.preco = S.cfg.preco;
+  r.preco = S.cfg.preco; UI.teim[lid] = 1; // a teimosinha vale só para este salvamento
   if (t > 1) {
-    // teimosinha: a mesma aposta (dezenas e mês) nos próximos concursos, uma pasta para cada
-    l.teim = { g: l.id, i: 1, n: t };
-    for (let i = 2; i <= t; i++) { const r2 = rodadaPara(r.c + i - 1); r2.preco = S.cfg.preco; r2.lotes.push({ id: uid(), ts: l.ts, strat: l.strat, stratMes: l.stratMes, prev: !!l.prev, teim: { g: l.id, i, n: t }, jogos: marc.map(j => ({ m: j.m, ms: j.ms, st: 'salvo', sel: true })) }); recalc(r2); }
+    // teimosinha: os jogos salvos saem do lote e formam pastas próprias, uma por concurso (1/n, 2/n…)
+    const g0 = uid();
+    l.jogos = l.jogos.filter(j => !marc.includes(j));
+    r.lotes.push({ id: g0, ts: l.ts, strat: l.strat, stratMes: l.stratMes, prev: !!l.prev, mix: !!l.mix, fech: l.fech, teim: { g: g0, i: 1, n: t }, jogos: marc.map(j => ({ m: j.m, ms: j.ms, st: 'salvo', sel: true, e: j.e })) });
+    if (!l.jogos.length) r.lotes = r.lotes.filter(x => x !== l);
+    for (let i = 2; i <= t; i++) { const r2 = rodadaPara(r.c + i - 1); r2.preco = S.cfg.preco; r2.lotes.push({ id: uid(), ts: l.ts, strat: l.strat, stratMes: l.stratMes, prev: !!l.prev, mix: !!l.mix, fech: l.fech, teim: { g: g0, i, n: t }, jogos: marc.map(j => ({ m: j.m, ms: j.ms, st: 'salvo', sel: true, e: j.e })) }); recalc(r2); }
   }
   recalc(r); save(); render();
   toast(st === 'salvo' ? (t > 1 ? `🔁 Teimosinha: ${n} jogo(s) × ${t} concursos (${r.c} a ${r.c + t - 1}) · ${brl(custo * t)}` : `${n} jogo(s) salvo(s) na pasta`) : `${n} rascunho(s) guardado(s) na pasta`, t > 1 ? 4000 : 2200);
@@ -827,7 +1081,7 @@ async function calibrar() {
 }
 
 /* ================= interface ================= */
-const UI = { op: {}, sim: {}, teim: {}, jsub: 'gerar', foraT: '', foraMs: null, tab: 'jogar', sel: new Set(), selMes: null, ultimo: null, numJ: 'todos', bt: null };
+const UI = { op: {}, sim: {}, teim: {}, aberto: {}, fechTam: 12, jsub: 'gerar', foraT: '', foraMs: null, tab: 'jogar', sel: new Set(), selMes: null, ultimo: null, numJ: 'todos', bt: null };
 const ICONS = {
   jogar: '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z"/>',
   salvos: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
@@ -853,6 +1107,18 @@ const gameTxt = gs => gs.map((g, i) => `Jogo ${i + 1}: ${toNums(g.m).map(pad).jo
 const qtdDz = m => { const n = pop(m); return n > SORT ? ` · ${n} dezenas = ${nApostas(m)} apostas` : ''; };
 async function copiar(t) { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch (e) { toast('Não deu para copiar'); } }
 
+function fechamentoHTML(qtd) {
+  const tam = UI.fechTam || 12;
+  if (!UI.fechSel) UI.fechSel = fechPadrao(tam);
+  const n = UI.fechSel.size;
+  return `<h3>🎯 Fechamento condicional (${tam} dezenas)</h3>
+    <p class="mu" style="margin:0 0 8px">Escolha um grupo de 11 a 13 dezenas: os jogos são montados só com elas, com os meses equilibrados. Depois de gerar, o app calcula por enumeração exata a garantia real do lote (ex.: "se 6+ das sorteadas caírem no grupo, pelo menos um jogo faz 5+"). A condição em si tem chance de ≈ ${pctF(pCondFech(tam))} por concurso com grupo de ${tam} — garantia condicional, não promessa de prêmio. O mês fica fora da garantia.</p>
+    <div class="seg">${[11, 12, 13].map(t => `<button class="${tam === t ? 'on' : ''}" onclick="setFechTam(${t})">${t} dezenas</button>`).join('')}</div>
+    <div class="vol">${Array.from({ length: NUM }, (_, i) => `<button class="${UI.fechSel.has(i + 1) ? 'on' : ''}" onclick="togFech(${i + 1})">${pad(i + 1)}</button>`).join('')}</div>
+    <p class="mu" style="margin:4px 0 8px">${n}/${tam} dezenas no grupo${n === tam ? '' : ' — escolha ' + (tam - n) + ' a mais'}</p>
+    <button class="btn sec" id="fechBtn" ${n === tam ? '' : 'disabled'} onclick="gerarFechUI()">Gerar fechamento · ${qtd} jogo(s) · ${brl(qtd * S.cfg.preco)}</button>
+    <p class="mu" id="fechProg" style="margin:6px 0 0"></p>`;
+}
 function vJogar() {
   if (!S.draws.length) return `<div class="card"><h2>Bem-vindo 👋</h2>
     <p class="mu">Para começar, o app precisa do histórico de sorteios.</p>
@@ -877,21 +1143,34 @@ function vJogar() {
   } else {
     const fch = concursoAberto().fechado;
     if (fch) h += `<div class="note" style="margin:0 0 12px;color:var(--warn)">⏰ As apostas do concurso ${fch} já fecharam e o resultado ainda não saiu. Os jogos gerados agora vão para o ${c}.</div>`;
-    h += `<div class="row sp"><h2 style="margin:0">Concurso ${c}</h2><span class="row" style="gap:4px"><span class="pill ac">${SN(sid)}</span><span class="pill ac">📅 ${SNM(mid)}</span></span></div>
+    h += `<div class="row sp"><h2 style="margin:0">Concurso ${c}</h2><span class="row" style="gap:4px"><span class="pill ac">🧩 Mistura</span><span class="pill ac">📅 ${SNM(mid)}</span></span></div>
     ${S.prox && S.prox.c === c && S.prox.d ? `<p style="margin:6px 0 0">📅 Sorteio em <b>${esc(S.prox.d)}</b></p>` : ''}
-    <p class="mu" style="margin:6px 0 12px">Estratégias escolhidas automaticamente: as que lideram o ranking das dezenas e o do mês. Cada jogo tem 7 dezenas e o seu Mês de Sorte.</p>
+    <p class="mu" style="margin:6px 0 12px">Os jogos são divididos entre as estratégias das dezenas: quem está melhor no ranking (hoje, <b>${SN(sid)}</b>) faz mais jogos. O mês vem da líder do mês, exceto nos jogos de cobertura, que ganham meses equilibrados.</p>
     ${UI.bt ? `<div class="note" style="margin:0 0 10px">⏳ Calibrando o ranking com o passado… aguarde um pouco.</div>` : ''}
-    <label class="f">Quantos jogos gerar</label><div class="row" style="flex-wrap:nowrap"><input type="number" inputmode="numeric" min="1" max="200" value="${qtd}" style="width:90px" oninput="qtdLabel(this)">
-    <button class="btn" id="gbtn" onclick="gerarMais()">Gerar ${qtd} jogo(s) · ${brl(qtd * S.cfg.preco)}</button></div>`;
+    <label class="f">Quantos jogos gerar</label>
+    <input type="range" id="qtdSlider" min="1" max="200" value="${qtd}" oninput="qtdLabel(this)" style="padding:0">
+    <div class="row" style="flex-wrap:nowrap"><input type="number" id="qtdInput" inputmode="numeric" min="1" max="200" value="${qtd}" style="width:90px" oninput="qtdLabel(this)">
+    <button class="btn" id="gbtn" onclick="gerarMais()">Gerar ${qtd} jogo(s) · ${brl(qtd * S.cfg.preco)}</button></div>
+    <p class="mu" id="mixprev" style="margin:8px 0 0">🧩 ${misturaTxt(qtd)}</p>
+    ${orcamentoHTML(qtd)}
+    ${fechamentoHTML(qtd)}`;
     const novos = r ? r.lotes.filter(l => l.jogos.some(j => j.st === 'novo')) : [];
     for (const l of novos) {
-      const js = l.jogos.map((j, i) => [j, i]).filter(([j]) => j.st === 'novo'), sel = js.filter(([j]) => j.sel), nSel = sel.length, t = UI.teim[l.id] || 1, custo = sel.reduce((a, [j]) => a + custoJogo(j.m), 0);
-      h += `<div class="lote"><div class="row sp"><b>Gerados às ${new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b><span><button class="lnk" onclick="selTodos(${r.id},${l.id},true)">marcar todos</button> · <button class="lnk" onclick="selTodos(${r.id},${l.id},false)">nenhum</button></span></div>
-      ${js.map(([j, i], n) => `<div class="game cand ${j.sel ? 'sel' : ''}" onclick="selJ(${r.id},${l.id},${i})"><div class="lbl"><span>${j.sel ? '☑' : '☐'} Jogo ${n + 1}</span></div>${balls(j.m, 0, j.ms)}</div>`).join('')}
-      ${contaHonesta(nSel, t)}
+      const js = l.jogos.map((j, i) => [j, i]).filter(([j]) => j.st === 'novo'), nSel = js.filter(([j]) => j.sel).length, t = UI.teim[l.id] || 1, aberto = !!UI.aberto[l.id], custoSel = js.filter(([j]) => j.sel).reduce((a, [j]) => a + custoJogo(j.m), 0);
+      const quando = new Date(l.ts).toLocaleDateString('pt-BR') + ' às ' + new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const tipo = l.fech ? `🎯 Fechamento ${l.fech.g.length} dezenas` : l.mix ? '🧩 Mistura de estratégias' : SN(l.strat);
+      h += `<div class="lote"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">📁</span><span><b>Lote fechado · ${js.length} jogo(s)</b><br><span class="mu">${quando} · ${tipo}</span></span></div>
+      ${l.fech ? `<div class="conta">🎯 <b>Garantia verificada por enumeração:</b> se 6 ou mais das sorteadas caírem no teu grupo de ${l.fech.g.length}, pelo menos um jogo faz <b>${l.fech.gar}+ acertos</b> (4+ em ${pct(l.fech.frac4)} desses casos · 5+ em ${pct(l.fech.frac5)} · 6+ em ${pct(l.fech.frac6)}). <span class="mu">A condição em si tem chance de ≈ ${pctF(pCondFech(l.fech.g.length))} por concurso, e o mês fica fora da garantia (meses equilibrados entre os jogos). Grupo: ${l.fech.g.map(pad).join(' ')}</span></div>` : ''}
+      ${contaHonesta(aberto ? nSel : js.length, t)}
+      ${coberturaHTML(js.map(([j]) => j), S.cfg.preco)}
       <label class="f">🔁 Teimosinha (repetir a aposta)</label><select onchange="UI.teim[${l.id}]=+this.value;render()">${TEIM.map(v => `<option value="${v}" ${v === t ? 'selected' : ''}>${v === 1 ? 'Só este concurso' : `${v} concursos (${c} a ${c + v - 1})`}</option>`).join('')}</select>
-      <button class="btn" style="margin-top:10px" ${nSel ? '' : 'disabled'} onclick="guardar(${r.id},${l.id},'salvo')">Salvar ${nSel} para apostar · ${brl(custo * t)}${t > 1 ? ` (🔁 ${t}×)` : ''}</button>
-      <div class="grid2" style="margin-top:8px"><button class="btn sec" ${nSel ? '' : 'disabled'} onclick="guardar(${r.id},${l.id},'rasc')">Guardar como rascunho</button><button class="btn sec" onclick="descartarL(${r.id},${l.id})">Descartar</button></div></div>`;
+      <div class="grid2" style="margin-top:10px"><button class="btn" onclick="confirmarLote(${r.id},${l.id})">Confirmar lote · ${brl(js.length * S.cfg.preco * t)}</button><button class="btn sec" onclick="UI.aberto[${l.id}]=!UI.aberto[${l.id}];render()">${aberto ? 'Fechar pasta' : 'Abrir e ver'}</button></div>
+      ${aberto ? `<div class="row sp" style="margin-top:12px"><b>Jogos do lote</b><span><button class="lnk" onclick="selTodos(${r.id},${l.id},true)">marcar todos</button> · <button class="lnk" onclick="selTodos(${r.id},${l.id},false)">nenhum</button></span></div>
+      ${js.map(([j, i], n) => `<div class="game cand ${j.sel ? 'sel' : ''}" onclick="selJ(${r.id},${l.id},${i})"><div class="lbl"><span>${j.sel ? '☑' : '☐'} Jogo ${n + 1}</span>${j.e ? `<span class="estr">${SN(j.e)}</span>` : ''}</div>${balls(j.m, 0, j.ms)}</div>`).join('')}
+      <button class="btn" style="margin-top:10px" ${nSel ? '' : 'disabled'} onclick="guardar(${r.id},${l.id},'salvo')">Salvar ${nSel} marcados para apostar · ${brl(custoSel * t)}${t > 1 ? ` (🔁 ${t}×)` : ''}</button>
+      <div class="grid2" style="margin-top:8px"><button class="btn sec" ${nSel ? '' : 'disabled'} onclick="guardar(${r.id},${l.id},'rasc')">Guardar marcados como rascunho</button><button class="btn sec" onclick="descartarL(${r.id},${l.id})">Descartar</button></div>`
+      : `<div style="margin-top:8px;text-align:center"><button class="lnk" onclick="descartarL(${r.id},${l.id})">Descartar lote</button></div>`}
+      </div>`;
     }
     if (r) { const sv = salvos(r).length, rs = r.lotes.reduce((a, l) => a + l.jogos.filter(j => j.st === 'rasc').length, 0), np = r.lotes.filter(l => l.jogos.some(j => j.st !== 'novo')).length;
       if (np) h += `<div class="row sp" style="margin-top:14px"><span class="mu">Concurso ${c}: <b style="color:var(--tx)">${sv}</b> para apostar · ${rs} rascunho(s) em ${np} pasta(s)</span><button class="btn sec sm" onclick="go('salvos')">Ver pastas</button></div>`; }
@@ -939,15 +1218,16 @@ function vAjuda() {
     <p>Você escolhe 7 números e 1 mês. Ganha se acertar <b>4, 5, 6 ou 7</b> números. E ganha também se acertar o <b>mês</b>, mesmo errando os números: são dois prêmios separados.</p>
     ${ex('saíram 03, 08, 12, 19, 22, 27, 30 e o mês Novembro. Seu jogo tinha 03, 12, 22 e 30 (4 acertos) e o mês Novembro. Você ganha o prêmio de 4 acertos <b>e</b> o do mês.')}
     <p>As bolinhas <b>não têm memória</b>. Elas não sabem o que saiu ontem. É como jogar uma moeda: se deu cara 5 vezes seguidas, a próxima continua sendo 50% cara e 50% coroa.</p>`, true) +
-  sec('🔁 O dia a dia no app', `<ol class="steps"><li>Na aba <b>Jogar</b>, escolha quantos jogos quer e toque em <b>Gerar</b>. Cada jogo vem com 7 dezenas e um mês.</li><li>Toque nos jogos para marcar e escolha: <b>Salvar para apostar</b> (conta no seu gasto) ou <b>Guardar como rascunho</b> (só para ver depois como teria ido).</li><li>Copie ou compartilhe a imagem e faça a aposta na lotérica ou no app da Caixa.</li><li>Depois do sorteio, o app busca o resultado sozinho e confere tudo. Se não conseguir, digite na aba <b>Resultado</b>.</li></ol>
+  sec('🔁 O dia a dia no app', `<ol class="steps"><li>Na aba <b>Jogar</b>, escolha quantos jogos quer e toque em <b>Gerar</b>. Os jogos nascem numa <b>pasta fechada</b>: toque em <b>Confirmar lote</b> para salvar todos para apostar sem abrir, ou em <b>Abrir e ver</b> para escolher jogo a jogo (salvar para apostar ou guardar como rascunho).</li><li>Copie ou compartilhe a imagem e faça a aposta na lotérica ou no app da Caixa.</li><li>Depois do sorteio, o app busca o resultado sozinho e confere tudo. Se não conseguir, digite na aba <b>Resultado</b>.</li></ol>
     ${ex('você gera 5 jogos, salva 2 para apostar e guarda 3 como rascunho. Se um rascunho fizer 4 acertos, a pasta mostra "💡 você poderia ter ganho R$ 5,00".')}`) +
-  sec('🧠 As 6 estratégias das dezenas (os "jogadores")', `<p>Pense em 6 amigos que escolhem números cada um do seu jeito:</p>
+  sec('🧠 As 8 estratégias das dezenas (os "jogadores")', `<p>Pense em 8 amigos que escolhem números cada um do seu jeito:</p>
     <p>🎲 <b>Aleatório puro:</b> escolhe de olhos fechados. Serve de comparação: se alguém não ganhar dele, não está ajudando.</p>
     <p>📐 <b>Padrões típicos:</b> também escolhe ao acaso, mas joga fora jogos "esquisitos".</p>
     <p>🔥 <b>Mais sorteados:</b> prefere os números que mais saíram desde o primeiro sorteio.</p>
     <p>⚡ <b>Quentes recentes:</b> prefere os que mais saíram nos últimos ${S.cfg.janela} concursos.</p>
     <p>⏳ <b>Atrasados:</b> prefere os que estão há mais tempo sem sair. ${ex('se o 07 não sai há 15 concursos, o Atrasados gosta muito dele.')}</p>
-    <p>🔮 <b>Em volta da previsão:</b> usa ${S.cfg.prevFix || 5} das 7 dezenas da previsão em cada jogo e completa com as da "beirada" e outras. Fica <b>em observação</b>: só pode escolher seus jogos depois que a previsão provar, ao vivo, que acerta acima da sorte.</p>`) +
+    <p>🔮 <b>Em volta da previsão:</b> usa ${S.cfg.prevFix || 5} das 7 dezenas da previsão em cada jogo e completa com as da "beirada" e outras. Fica <b>em observação</b>: só pode escolher seus jogos depois que a previsão provar, ao vivo, que acerta acima da sorte.</p>
+    <p>🎯 <b>Cobertura equilibrada</b> e <b>Cobertura otimizada 5/6</b>: não tentam prever nada. Elas espalham os jogos para cobrir o máximo de combinações de 5 e 6 dezenas, com cada dezena (e cada mês) aparecendo quase o mesmo número de vezes. Assim os jogos não acertam nem erram todos juntos. A média esperada continua 1,58 por jogo.</p>`) +
   sec('📅 O Mês de Sorte e as 4 estratégias do mês', `<p>O mês é um sorteio à parte: 1 mês entre 12. Por isso ele tem a <b>sua própria corrida</b>, separada das dezenas:</p>
     <p>🎲 <b>Mês aleatório:</b> o controle, escolhe de olhos fechados.</p><p>🔥 <b>Mês mais sorteado:</b> prefere os meses que mais saíram na história.</p><p>⚡ <b>Mês quente recente:</b> prefere os que mais saíram nos últimos ${S.cfg.janela} concursos.</p><p>⏳ <b>Mês atrasado:</b> prefere os que estão há mais tempo sem sair.</p>
     <p>Quem lidera a corrida do mês escolhe o mês dos seus jogos. Cada jogo ganha um mês sorteado com o "gosto" da líder, então jogos diferentes podem ter meses diferentes.</p>
@@ -963,7 +1243,7 @@ function vAjuda() {
     <p>Por que média de acertos e não dinheiro? Porque um único jogo de 7 acertos vale milhões. Se contasse dinheiro, um golpe de sorte deixaria uma estratégia em 1º para sempre. A média conta <b>todos</b> os jogos, inclusive os de 6 e 7, sem exagero.</p>
     <p><b>O número mágico é ${f2(E_AC)}.</b> Escolhendo 7 de 31 números, qualquer jogo acerta em média 7 × 7 ÷ 31 ≈ 1,58, até de olhos fechados. Só é interessante quem fica acima disso por muito tempo.</p>
     <p>O mês tem a sua corrida separada, pela <b>taxa de acerto do mês</b> (esperado 8,3%).</p>`) +
-  sec('🚦 Como o ranking escolhe seus jogos', `<p>Quando você toca em <b>Gerar</b>, a estratégia mais bem colocada no ranking das dezenas escolhe as dezenas, e a líder do mês escolhe o mês. Os controles (aleatórios) nunca podem ser líderes, e a Em volta da previsão só pode depois de liberada (veja "🔒 A trava da previsão").</p>
+  sec('🚦 Como o ranking escolhe seus jogos', `<p>Quando você toca em <b>Gerar</b>, os jogos são divididos entre as estratégias das dezenas (a <b>mistura</b>): quem está melhor no ranking faz mais jogos, e a partir de 5 jogos o Aleatório puro entra com 1, para comparação dentro da própria pasta. O mês vem da líder do mês, exceto nos jogos de cobertura, que ganham meses equilibrados. Os controles (aleatórios) nunca podem ser líderes, e a Em volta da previsão só pode depois de liberada (veja "🔒 A trava da previsão").</p>
     <p><b>O "freio":</b> para não trocar de líder por sorte, o app finge que cada estratégia já fez 300 jogos com a média de todas. Assim, quem acabou de começar fica no meio do pelotão.</p>
     ${ex('uma estratégia fez 2 jogos com 5 acertos. Sem o freio, ela viraria líder na hora, por pura sorte. Com o freio, ela sobe só um pouquinho e precisa continuar indo bem.')}
     <p><b>Os jogos "sombra":</b> para cada concurso, cada estratégia (das dezenas e do mês) faz os jogos dela escondido. Quando sai o resultado, o app confere todos. Por isso o ranking anda mesmo com as estratégias que você não usou.</p>`) +
@@ -1020,6 +1300,10 @@ function vAjuda() {
     ${ex('você já conferiu 100 jogos. O esperado era fazer 4 acertos umas 2,7 vezes e acertar o mês umas 8,3 vezes. Você fez 4 acertos 3 vezes e acertou o mês 9 vezes. Sua média foi 1,61, perto dos 1,58 que a sorte dá. Também aparece quanto você gastou e ganhou em cada ano.')}`) +
   sec('🧮 Conta honesta', `<p>Em cada grupo de jogos gerados, o app mostra a chance real de ganhar <b>pelo menos um prêmio</b> com os jogos marcados (contando o mês), e quanto, em média, volta em prêmios por aposta.</p>
     ${ex('com 2 jogos marcados, a chance de pelo menos um prêmio é ≈ 21%. Mas quase sempre esse prêmio é o do mês, que só devolve os R$ 2,50 da aposta. Cada aposta de R$ 2,50 devolve, em média, só uns R$ 1,10 a R$ 1,40 em prêmios. Ou seja, mais da metade fica com a loteria.')}`) +
+  sec('🎯 Fechamento condicional, orçamento e lote fechado', `<p><b>Fechamento condicional:</b> você escolhe um grupo de 11, 12 ou 13 dezenas e os jogos são montados só com elas, com os meses equilibrados. Depois de gerar, o app enumera <b>todos</b> os sorteios em que 6 ou mais dezenas caem no seu grupo e mostra a garantia real do lote, por exemplo "pelo menos um jogo faz 5+", junto com a fração de casos em que sai 4+, 5+ e 6+. Com grupo de 12, a condição (6+ no grupo) tem chance de ≈ 0,70% por concurso, então é garantia <b>condicional</b>, não promessa de prêmio. O mês fica fora da garantia.</p>
+    <p><b>Painel de orçamento:</b> na aba Jogar, o controle de quantidade (deslize de 1 a 200) mostra o custo e a chance aproximada de pelo menos um prêmio de 4+, 5+, 6+, 7 acertos e do mês com aquele número de jogos, pela conta 1−(1−p)ⁿ. Com 100 jogos: ≈ 95% de algum 4+, ≈ 20% de algum 5+, ≈ 0,64% de algum 6+ e ≈ 0,0038% de 7 acertos. O preço da aposta é ajustável em Ajustes.</p>
+    <p><b>Lote fechado:</b> ao gerar, os jogos nascem numa pasta fechada, sem listar na tela. Toque em <b>Confirmar lote</b> para salvar todos para apostar sem abrir, ou em <b>Abrir e ver</b> para escolher jogo a jogo. Lote confirmado fica na aba <b>Salvos</b>. Na conferência, as <b>premiadas vêm na frente</b>, do maior para o menor acerto, com o mês como desempate.</p>
+    <p><b>Meses equilibrados:</b> nos jogos de cobertura e do fechamento, cada mês aparece quase o mesmo número de vezes. Com 12 jogos ou mais, todos os meses aparecem, então o prêmio do mês (o valor da aposta) vem em pelo menos um jogo — bem menos que o custo do lote, mas é um retorno garantido dessa parte.</p>`) +
   sec('💰 Prêmios: fixos e rateio real', `<p>No Dia de Sorte, três prêmios são <b>fixos</b>: 4 acertos = R$ 5,00, 5 acertos = R$ 25,00 e o Mês de Sorte = R$ 2,50. Os de 6 e 7 acertos mudam a cada concurso (dependem de quantas pessoas acertaram).</p>
     <p>Quando a internet traz o <b>rateio real</b> do concurso, o app guarda e usa esses valores no placar, nas pastas e na simulação.</p>
     ${ex('num concurso, quem fez 6 acertos ganhou R$ 3.255,59. Se você tinha um jogo com 6 nesse concurso, o app conta R$ 3.255,59, e não a estimativa de Ajustes.')}
@@ -1060,14 +1344,16 @@ function vSalvos() {
   return h + list.map(({ r, l, sv, rs, ganho, teria }) => {
     const d = new Date(l.ts), quando = d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), preco = r.preco || S.cfg.preco;
     const st = !r.res ? (encerrado(r) ? `<span class="pill wn">⏳ fechado, aguardando resultado</span>` : `<span class="pill">aguardando</span>`) : ganho ? `<span class="pill ok">🏆 ${brl(ganho)}</span>` : teria ? `<span class="pill wn">💡 ${brl(teria)}</span>` : `<span class="pill">sem prêmio</span>`;
-    const jogo = (g, lbl) => { const ht = r.res ? pop(g.m & r.res) : 0, p = premioJogo(g.m, g.ms, r.res, r.resMs, r.c); return `<div class="game"><div class="lbl"><span>${lbl}${qtdDz(g.m)}</span>${r.res ? `<span class="${p ? 'pos' : ''}"><b>${ht}</b> acertos${g.ms === r.resMs ? ' + mês' : ''}${p ? ' · ' + brl(p) : ''}</span>` : ''}</div>${balls(g.m, r.res || 0, g.ms, r.resMs || 0)}</div>`; };
+    const jogo = (g, lbl) => { const ht = r.res ? pop(g.m & r.res) : 0, p = premioJogo(g.m, g.ms, r.res, r.resMs, r.c), prem = r.res && (ht >= 4 || g.ms === r.resMs); return `<div class="game ${prem ? 'win' : ''}"><div class="lbl"><span>${lbl}${qtdDz(g.m)}${g.e ? `<span class="estr">${SN(g.e)}</span>` : ''}</span>${r.res ? (prem ? `<span class="winbadge">🏆 ${ht} acertos${g.ms === r.resMs ? ' + mês' : ''}${p ? ' · ' + brl(p) : ''}</span>` : `<span><b>${ht}</b> acertos</span>`) : ''}</div>${balls(g.m, r.res || 0, g.ms, r.resMs || 0)}</div>`; };
+    // premiadas na frente: maior acerto primeiro, mês certo como desempate
+    const ordena = gs => gs.map((g, i) => [g, i]).sort((a, b) => r.res ? (pop(b[0].m & r.res) - pop(a[0].m & r.res)) || ((b[0].ms === r.resMs) - (a[0].ms === r.resMs)) || (a[1] - b[1]) : a[1] - b[1]);
     const cSv = sv.reduce((a, g) => a + custoJogo(g.m, preco), 0);
-    return `<details class="card folder ${ganho ? 'win' : teria ? 'maybe' : ''}" ${UI.op[l.id] ? 'open' : ''} ontoggle="UI.op[${l.id}]=this.open"><summary class="row sp"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">${ganho ? '🏆' : teria ? '💡' : '📁'}</span><span><b>Concurso ${r.c}</b> <span class="mu">· ${sv.length + rs.length} jogos</span><br><span class="mu">${quando}</span>${l.prev || l.teim || l.fora ? `<br><span class="tags">${l.prev ? '<span>🔮 previsão</span>' : ''}${l.teim ? `<span>🔁 teimosinha ${l.teim.i}/${l.teim.n}</span>` : ''}${l.fora ? '<span>📥 de fora</span>' : ''}</span>` : ''}</span></span>${st}</summary>
+    return `<details class="card folder ${ganho ? 'win' : teria ? 'maybe' : ''}" ${UI.op[l.id] ? 'open' : ''} ontoggle="UI.op[${l.id}]=this.open"><summary class="row sp"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">${ganho ? '🏆' : teria ? '💡' : '📁'}</span><span><b>Concurso ${r.c}</b> <span class="mu">· ${sv.length + rs.length} jogos</span><br><span class="mu">${quando}</span>${l.prev || l.teim || l.fora || l.mix || l.fech ? `<br><span class="tags">${l.fech ? `<span>🎯 fechamento ${l.fech.g.length} · garantia ${l.fech.gar}+ se 6+ no grupo</span>` : ''}${l.mix ? '<span>🧩 mistura</span>' : ''}${l.prev ? '<span>🔮 previsão</span>' : ''}${l.teim ? `<span>🔁 teimosinha ${l.teim.i}/${l.teim.n}</span>` : ''}${l.fora ? '<span>📥 de fora</span>' : ''}</span>` : ''}</span></span>${st}</summary>
       <div style="margin-top:10px">${r.res ? `<h3 style="margin-top:0">Sorteadas</h3>${balls(r.res, 0, r.resMs)}` : ''}
       ${l.teim ? `<div class="note" style="margin:0 0 6px">🔁 Teimosinha ${l.teim.i} de ${l.teim.n}: a mesma aposta vale para ${l.teim.n} concursos seguidos. Custo total da teimosinha: <b>${brl(cSv * l.teim.n)}</b>.</div>` : ''}
       ${r.res && temRateio(r.c) ? `<p class="mu" style="margin:0 0 4px;font-size:12px">💰 Prêmios com o rateio real deste concurso.</p>` : ''}
-      ${sv.length ? `<h3>Para apostar (${sv.length} · ${brl(cSv)})</h3>${sv.map((g, i) => jogo(g, 'Jogo ' + (i + 1))).join('')}` : ''}
-      ${rs.length ? `<h3>Rascunhos (${rs.length})</h3>${r.res && teria ? `<div class="note" style="margin:0 0 6px;color:var(--warn)">💡 Se tivesse apostado estes rascunhos, você poderia ter ganho <b>${brl(teria)}</b>.</div>` : r.res ? `<p class="mu" style="margin:0">Os rascunhos não teriam dado prêmio.</p>` : ''}${rs.map((g, i) => jogo(g, 'Rascunho ' + (i + 1))).join('')}` : ''}
+      ${sv.length ? `<h3>Para apostar (${sv.length} · ${brl(cSv)})${r.res ? ' · premiadas na frente' : ''}</h3>${ordena(sv).map(([g, i]) => jogo(g, 'Jogo ' + (i + 1))).join('')}` : ''}
+      ${rs.length ? `<h3>Rascunhos (${rs.length})${r.res ? ' · premiadas na frente' : ''}</h3>${r.res && teria ? `<div class="note" style="margin:0 0 6px;color:var(--warn)">💡 Se tivesse apostado estes rascunhos, você poderia ter ganho <b>${brl(teria)}</b>.</div>` : r.res ? `<p class="mu" style="margin:0">Os rascunhos não teriam dado prêmio.</p>` : ''}${ordena(rs).map(([g, i]) => jogo(g, 'Rascunho ' + (i + 1))).join('')}` : ''}
       ${!encerrado(r) && (rs.length || sv.length) ? `<div class="grid2" style="margin-top:10px">${rs.length ? `<button class="btn sm" onclick="apostarRasc(${r.id},${l.id})">Apostar os rascunhos (${rs.length})</button>` : '<span></span>'}${sv.length ? `<button class="btn sec sm" onclick="voltarRasc(${r.id},${l.id})">Voltar apostas para rascunho (${sv.length})</button>` : ''}</div>` : ''}
       <div class="grid2" style="margin-top:12px"><button class="btn sec sm" onclick="copiar(gameTxt(pastaJogos(${r.id},${l.id})))">Copiar texto</button><button class="btn sm" onclick="compartilhar(${r.id},${l.id})">Compartilhar</button></div>
       ${simHTML(r, l)}
@@ -1178,7 +1464,7 @@ function resultadoCard(r) {
   const rm = MSTRATS.map(s => { const ms = (r.smes || {})[s.id] || []; return { s, ac: ms.filter(x => x === r.resMs).length, n: ms.length }; });
   return `<div class="card"><div class="row sp"><h2 style="margin:0">Concurso ${r.c}</h2><span class="pill ${r.premio ? 'ok' : ''}">${r.premio ? brl(r.premio) : 'sem prêmio'}</span></div>
     <h3>Sorteadas</h3>${balls(r.res, 0, r.resMs)}
-    <h3>Seus jogos</h3>${r.mine.map((g, i) => `<div class="game"><div class="lbl"><span>Jogo ${i + 1}</span><span><b>${r.hits[i]}</b> acertos${r.hm[i] ? ' + mês' : ''}</span></div>${balls(g.m, r.res, g.ms, r.resMs)}</div>`).join('') || '<p class="mu">Nenhum jogo salvo.</p>'}
+    <h3>Seus jogos · premiadas na frente</h3>${r.mine.map((g, i) => [g, i]).sort((a, b) => (r.hits[b[1]] - r.hits[a[1]]) || (r.hm[b[1]] - r.hm[a[1]]) || (a[1] - b[1])).map(([g, i]) => { const prem = r.hits[i] >= 4 || r.hm[i], p = premioJogo(g.m, g.ms, r.res, r.resMs, r.c); return `<div class="game ${prem ? 'win' : ''}"><div class="lbl"><span>Jogo ${i + 1}</span>${prem ? `<span class="winbadge">🏆 ${r.hits[i]} acertos${r.hm[i] ? ' + mês' : ''}${p ? ' · ' + brl(p) : ''}</span>` : `<span><b>${r.hits[i]}</b> acertos</span>`}</div>${balls(g.m, r.res, g.ms, r.resMs)}</div>`; }).join('') || '<p class="mu">Nenhum jogo salvo.</p>'}
     <h3>Como cada estratégia foi</h3>${rk.map(x => `<div class="row sp" style="padding:4px 0"><span>${x.s.nome}</span><span class="mu">melhor jogo: <b style="color:var(--tx)">${x.best}</b></span></div>`).join('')}
     ${rm.map(x => `<div class="row sp" style="padding:4px 0"><span>${x.s.nome}</span><span class="mu">mês certo: <b style="color:var(--tx)">${x.ac} de ${x.n}</b></span></div>`).join('')}</div>`;
 }
@@ -1226,7 +1512,17 @@ function vRanking() {
       ${S.bt.scm ? `<h3>📅 Mês no teste</h3>${rankMesList(S.bt.scm, false)}` : ''}
       <div style="margin-top:12px"><button class="btn sec" onclick="usarBT()">Usar como ponto de partida do ranking</button></div>`;
   }
-  return h + `</div><div class="card"><h2>As estratégias</h2>${STRATS.map(s => `<p style="margin:8px 0"><b>${s.nome}</b><br><span class="mu">${s.desc}</span></p>`).join('')}<h3>📅 Do mês</h3>${MSTRATS.map(s => `<p style="margin:8px 0"><b>${s.nome}</b><br><span class="mu">${s.desc}</span></p>`).join('')}</div>`;
+  return h + `</div>` + coberturaBacktestHTML() + `<div class="card"><h2>As estratégias</h2>${STRATS.map(s => `<p style="margin:8px 0"><b>${s.nome}</b><br><span class="mu">${s.desc}</span></p>`).join('')}<h3>📅 Do mês</h3>${MSTRATS.map(s => `<p style="margin:8px 0"><b>${s.nome}</b><br><span class="mu">${s.desc}</span></p>`).join('')}</div>`;
+}
+function coberturaBacktestHTML() {
+  const base = S.draws.length ? `Base: ${S.draws.length.toLocaleString('pt-BR')} concursos carregados no app (importados ou buscados da API), do #${S.draws[0].c} ao #${S.draws.at(-1).c}.` : 'Sem base de resultados carregada ainda — baixe o histórico em Ajustes; o app não inventa resultados.';
+  if (!S.bt) return `<div class="card"><h2>🎯 Backtest da cobertura</h2><p class="mu" style="margin:0">Rode o teste com sorteios passados acima para ver quantas vezes a Cobertura equilibrada e a Cobertura otimizada 5/6 teriam feito 4, 5, 6 e 7 acertos. ${base}</p></div>`;
+  const linha = id => { const sc = S.bt.sc[id]; if (!sc) return ''; const esp = k => (S.bt.K * S.bt.k * PROB[k]).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    return `<tr><td>${SN(id)}</td>${[4, 5, 6, 7].map(k => `<td><b>${sc.h[k - 4]}</b> <span class="mu">(esp. ${esp(k)})</span></td>`).join('')}</tr>`; };
+  return `<div class="card"><h2>🎯 Backtest da cobertura</h2>
+    <p class="mu" style="margin:0">Concursos <b>${S.bt.de} a ${S.bt.ate}</b> (${S.bt.K} concursos × ${S.bt.k} jogo(s) cada), gerando só com o que se sabia antes de cada sorteio. ${base}</p>
+    <table class="tb"><tr><th>Estratégia</th><th>4 ac.</th><th>5 ac.</th><th>6 ac.</th><th>7 ac.</th></tr>${linha('cobertura')}${linha('otimiza')}</table>
+    <p class="mu" style="margin:8px 0 0;font-size:12.5px">O "esp." é o esperado pela sorte com esse número de jogos. Cobertura espalha os jogos (e equilibra os meses), mas não prevê números: no longo prazo, os acertos ficam perto do esperado. Com poucos jogos por concurso, o efeito da cobertura é pequeno; ele aparece mais em lotes grandes.</p></div>`;
 }
 function usarBT() { S.score = JSON.parse(JSON.stringify(S.bt.sc)); S.scoreMes = JSON.parse(JSON.stringify(S.bt.scm || {})); save(); toast('Ranking atualizado'); render(); }
 
