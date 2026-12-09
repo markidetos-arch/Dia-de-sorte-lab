@@ -166,7 +166,7 @@ function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.class
 
 /* ================= estado ================= */
 const KEY = 'diasorte-v1';
-const VERSAO = 3; // acompanha o cache do sw.js (diasorte-v3)
+const VERSAO = 4; // acompanha o cache do sw.js (diasorte-v4)
 const DEF = () => ({ draws: [], rounds: [], score: {}, scoreMes: {}, bt: null, prevs: [], cfg: { jogos: 2, preco: 2.5, p4: 5, p5: 25, p6: 3000, p7: 1500000, pm: 2.5, janela: 20, prevFix: 5, limite: 0, fecha: 20, fechaVes: 22 } });
 const okData = v => typeof v === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -1180,8 +1180,7 @@ function vJogar() {
     <div class="row" style="flex-wrap:nowrap"><input type="number" id="qtdInput" inputmode="numeric" min="1" max="200" value="${qtd}" style="width:90px" oninput="qtdLabel(this)">
     <button class="btn" id="gbtn" onclick="gerarMais()">Gerar ${qtd} jogo(s) · ${brl(qtd * S.cfg.preco)}</button></div>
     <p class="mu" id="mixprev" style="margin:8px 0 0">🧩 ${misturaTxt(qtd)}</p>
-    ${orcamentoHTML(qtd)}
-    ${fechamentoHTML(qtd)}`;
+    ${orcamentoHTML(qtd)}`;
     const novos = r ? r.lotes.filter(l => l.jogos.some(j => j.st === 'novo')) : [];
     for (const l of novos) {
       const js = l.jogos.map((j, i) => [j, i]).filter(([j]) => j.st === 'novo'), nSel = js.filter(([j]) => j.sel).length, t = UI.teim[l.id] || 1, aberto = !!UI.aberto[l.id], custoSel = js.filter(([j]) => j.sel).reduce((a, [j]) => a + custoJogo(j.m), 0);
@@ -1329,10 +1328,9 @@ function vAjuda() {
     ${ex('você já conferiu 100 jogos. O esperado era fazer 4 acertos umas 2,7 vezes e acertar o mês umas 8,3 vezes. Você fez 4 acertos 3 vezes e acertou o mês 9 vezes. Sua média foi 1,61, perto dos 1,58 que a sorte dá. Também aparece quanto você gastou e ganhou em cada ano.')}`) +
   sec('🧮 Conta honesta', `<p>Em cada grupo de jogos gerados, o app mostra a chance real de ganhar <b>pelo menos um prêmio</b> com os jogos marcados (contando o mês), e quanto, em média, volta em prêmios por aposta.</p>
     ${ex('com 2 jogos marcados, a chance de pelo menos um prêmio é ≈ 21%. Mas quase sempre esse prêmio é o do mês, que só devolve os R$ 2,50 da aposta. Cada aposta de R$ 2,50 devolve, em média, só uns R$ 1,10 a R$ 1,40 em prêmios. Ou seja, mais da metade fica com a loteria.')}`) +
-  sec('🎯 Fechamento condicional, orçamento e lote fechado', `<p><b>Fechamento automático:</b> o app escolhe sozinho um grupo maior de dezenas (12 por padrão: as do último sorteio + as mais frequentes) e monta vários jogos usando só elas, com os meses equilibrados — você só toca em gerar e depois confirma o lote ou guarda como rascunho. Se quiser, dá para pedir outro grupo ao app ou ajustar na mão (opção escondida na tela, tamanhos 11 a 13). Exemplo: grupo de 12 dezenas e 50 jogos — <b>se</b> pelo menos 6 das 7 sorteadas caírem dentro do grupo, pelo menos um jogo faz 5 acertos ou mais. Depois de gerar, o app enumera <b>todos</b> os sorteios em que 6 ou mais dezenas caem no seu grupo e mostra a garantia real do lote, junto com a fração de casos em que sai 4+, 5+ e 6+. Com grupo de 12, a condição (6+ no grupo) tem chance de ≈ 0,70% por concurso (mais ou menos 1 vez em 143), ou seja, é rara: é garantia <b>condicional</b>, não promessa de prêmio, e o fechamento não aumenta a chance de as sorteadas caírem no seu grupo. O mês fica fora da garantia.</p>
-    <p><b>Painel de orçamento:</b> na aba Jogar, o controle de quantidade (deslize de 1 a 200) mostra o custo e a chance aproximada de pelo menos um prêmio de 4+, 5+, 6+, 7 acertos e do mês com aquele número de jogos, pela conta 1−(1−p)ⁿ. Com 100 jogos: ≈ 95% de algum 4+, ≈ 20% de algum 5+, ≈ 0,64% de algum 6+ e ≈ 0,0038% de 7 acertos. O preço da aposta é ajustável em Ajustes.</p>
+  sec('🎯 Orçamento e lote fechado', `<p><b>Painel de orçamento:</b> na aba Jogar, o controle de quantidade (deslize de 1 a 200) mostra o custo e a chance aproximada de pelo menos um prêmio de 4+, 5+, 6+, 7 acertos e do mês com aquele número de jogos, pela conta 1−(1−p)ⁿ. Com 100 jogos: ≈ 95% de algum 4+, ≈ 20% de algum 5+, ≈ 0,64% de algum 6+ e ≈ 0,0038% de 7 acertos. O preço da aposta é ajustável em Ajustes.</p>
     <p><b>Lote fechado:</b> ao gerar, os jogos nascem numa pasta fechada, sem listar na tela. Toque em <b>Confirmar lote</b> para salvar todos para apostar sem abrir, em <b>Guardar lote como rascunho</b> para guardar todos como rascunho também sem abrir, ou em <b>Abrir e ver</b> para escolher jogo a jogo. Lote confirmado fica na aba <b>Salvos</b>. Na conferência, as <b>premiadas vêm na frente</b>, do maior para o menor acerto, com o mês como desempate.</p>
-    <p><b>Meses equilibrados:</b> nos jogos de cobertura e do fechamento, cada mês aparece quase o mesmo número de vezes. Com 12 jogos ou mais, todos os meses aparecem, então o prêmio do mês (o valor da aposta) vem em pelo menos um jogo — bem menos que o custo do lote, mas é um retorno garantido dessa parte.</p>`) +
+    <p><b>Meses equilibrados:</b> nos jogos de cobertura, cada mês aparece quase o mesmo número de vezes. Com 12 jogos ou mais, todos os meses aparecem, então o prêmio do mês (o valor da aposta) vem em pelo menos um jogo — bem menos que o custo do lote, mas é um retorno garantido dessa parte.</p>`) +
   sec('💰 Prêmios: fixos e rateio real', `<p>No Dia de Sorte, três prêmios são <b>fixos</b>: 4 acertos = R$ 5,00, 5 acertos = R$ 25,00 e o Mês de Sorte = R$ 2,50. Os de 6 e 7 acertos mudam a cada concurso (dependem de quantas pessoas acertaram).</p>
     <p>Quando a internet traz o <b>rateio real</b> do concurso, o app guarda e usa esses valores no placar, nas pastas e na simulação.</p>
     ${ex('num concurso, quem fez 6 acertos ganhou R$ 3.255,59. Se você tinha um jogo com 6 nesse concurso, o app conta R$ 3.255,59, e não a estimativa de Ajustes.')}
