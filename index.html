@@ -166,7 +166,7 @@ function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.class
 
 /* ================= estado ================= */
 const KEY = 'diasorte-v1';
-const VERSAO = 5; // acompanha o cache do sw.js (diasorte-v5)
+const VERSAO = 6; // acompanha o cache do sw.js (diasorte-v6)
 const DEF = () => ({ draws: [], rounds: [], score: {}, scoreMes: {}, bt: null, prevs: [], cfg: { jogos: 2, preco: 2.5, p4: 5, p5: 25, p6: 3000, p7: 1500000, pm: 2.5, janela: 20, prevFix: 5, limite: 0, fecha: 20, fechaVes: 22 } });
 const okData = v => typeof v === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -430,58 +430,6 @@ function gerarOtimizador(k, excl = [], viz = []) {
       tem.delete(velho); tem.add(cand); out[idx] = cand;
       for (let i = 1; i <= NUM; i++) freq[i] += ((cand >> (i - 1)) & 1) - ((velho >> (i - 1)) & 1);
     }
-  }
-  return out;
-}
-/* ================= fechamento condicional (v2) ================= */
-// Jogos de 7 dezenas dentro de um grupo de 11 a 13. A garantia exibida é
-// calculada por enumeração exata de TODOS os sorteios em que 6+ dezenas
-// caem no grupo. Como os jogos só usam dezenas do grupo, um sorteio com
-// exatamente 6 no grupo vale o mesmo para qualquer dezena de fora: basta
-// enumerar os subconjuntos de 6 do grupo (peso = nº de dezenas de fora) e
-// os de 7 do grupo (peso 1). Nada de garantia de fachada: o app mostra o
-// mínimo real de acertos nesses casos e a fração coberta em cada faixa.
-// O mês fica fora da garantia (meses equilibrados entre os jogos).
-function fechCasos(G) {
-  const fora = NUM - G.length, casos = [];
-  const comb = (arr, r, pre, out) => { if (!r) { out.push(pre); return; } for (let i = 0; i <= arr.length - r; i++) comb(arr.slice(i + 1), r - 1, [...pre, arr[i]], out); };
-  const t6 = [], t7 = []; comb(G, 6, [], t6); comb(G, 7, [], t7);
-  for (const t of t6) casos.push({ m: toMask(t), w: fora });
-  for (const t of t7) casos.push({ m: toMask(t), w: 1 });
-  return casos;
-}
-// chance honesta da condição (6+ das sorteadas no grupo): [C(g,6)*(31-g) + C(g,7)] / C(31,7)
-const pCondFech = g => (C(g, 6) * (NUM - g) + C(g, 7)) / C(NUM, SORT);
-function garantiaFechamento(jogos, G) {
-  const casos = fechCasos(G); let min = SORT, tot = 0; const cov = { 4: 0, 5: 0, 6: 0 };
-  for (const cs of casos) {
-    let mx = 0; for (const g of jogos) { const h = pop(g & cs.m); if (h > mx) mx = h; if (mx === SORT) break; }
-    if (mx < min) min = mx; tot += cs.w;
-    for (const f of [4, 5, 6]) if (mx >= f) cov[f] += cs.w;
-  }
-  return { gar: jogos.length ? min : 0, frac4: cov[4] / tot, frac5: cov[5] / tot, frac6: cov[6] / tot, casos: tot, pCond: pCondFech(G.length) };
-}
-async function gerarFechamento(G, k, excl = [], prog) {
-  const casos = fechCasos(G), ex = new Set(excl), out = [], tem = new Set();
-  const cov5 = new Uint8Array(casos.length), cov4 = new Uint8Array(casos.length), freq = Array(NUM + 1).fill(0);
-  const trials = k > 100 ? 20 : 30;
-  const amostraGrupo = () => { const a = G.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return toMask(a.slice(0, SORT)); };
-  while (out.length < k) {
-    let best = null, bs = -Infinity;
-    for (let t = 0; t < trials; t++) {
-      const m = amostraGrupo();
-      if (tem.has(m) || ex.has(m)) continue;
-      let sc2 = 0;
-      for (let i = 0; i < casos.length; i++) { const h = pop(m & casos[i].m); if (h >= 5 && !cov5[i]) sc2 += 10 * casos[i].w; else if (h === 4 && !cov4[i]) sc2 += casos[i].w; }
-      let sf = 0; for (const n of G) if (m & (1 << (n - 1))) sf += freq[n];
-      sc2 -= sf * 2;
-      if (sc2 > bs) { bs = sc2; best = m; }
-    }
-    if (!best) break;
-    out.push(best); tem.add(best);
-    for (let i = 0; i < casos.length; i++) { const h = pop(best & casos[i].m); if (h >= 5) cov5[i] = 1; if (h >= 4) cov4[i] = 1; }
-    for (const n of G) if (best & (1 << (n - 1))) freq[n]++;
-    if (prog && out.length % 10 === 0) { prog(out.length, k); await sleep(); }
   }
   return out;
 }
@@ -833,8 +781,8 @@ function prevCard() {
 }
 /* ================= rodadas ================= */
 // concurso aberto para apostas: normalmente "último resultado + 1". Mas se a data do próximo sorteio (vinda da API) já passou
-// do horário de fechamento e o resultado ainda não chegou, as apostas vão para o concurso seguinte.
-// Fechamento: sorteio de segunda a sexta (21h) fecha às 20h do mesmo dia; sorteio de domingo (11h) fecha às 22h do sábado (véspera)
+// do horário de encerramento e o resultado ainda não chegou, as apostas vão para o concurso seguinte.
+// Encerramento: sorteio de segunda a sexta (21h) fecha às 20h do mesmo dia; sorteio de domingo (11h) fecha às 22h do sábado (véspera)
 const parseData = v => { const m = okData(v) && v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; };
 function horaFecha(d) { const f = new Date(d); if (d.getDay() === 0) { f.setDate(f.getDate() - 1); f.setHours(S.cfg.fechaVes, 0, 0, 0); } else f.setHours(S.cfg.fecha, 0, 0, 0); return f; }
 function concursoAberto() {
@@ -894,10 +842,11 @@ function qtdLabel(el) {
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
   set('orcN', k); set('orcCusto', brl(k * S.cfg.preco));
   set('orcP4', '≈ ' + pctF(chanceGE(4, k))); set('orcP5', '≈ ' + pctF(chanceGE(5, k))); set('orcP6', '≈ ' + pctF(chanceGE(6, k))); set('orcP7', '≈ ' + pctF(chanceGE(7, k))); set('orcPM', '≈ ' + pctF(chanceMesN(k)));
-  const sl = document.getElementById('qtdSlider'), inp = document.getElementById('qtdInput');
-  if (sl && el !== sl) sl.value = k; if (inp && el !== inp) inp.value = k;
-  const fb = document.getElementById('fechBtn'); if (fb) fb.textContent = `Gerar fechamento automático · ${k} jogo(s) · ${brl(k * S.cfg.preco)}`;
+  const inp = document.getElementById('qtdInput');
+  if (inp && el !== inp) inp.value = k;
+  document.querySelectorAll('[data-qtd]').forEach(x => x.classList.toggle('on', +x.dataset.qtd === k));
 }
+function setQtd(n) { UI.qtd = n; qtdLabel({ value: n }); }
 // mistura: os jogos são divididos entre as estratégias; quem está melhor no ranking faz mais jogos.
 // O Aleatório puro entra com 1 jogo a partir de 5 jogos (comparação dentro da própria pasta). Controles e estratégias travadas não entram.
 function mistura(k, sc = S.score) {
@@ -941,59 +890,6 @@ const TEIM = [1, 3, 6, 9, 12, 18, 24];
 function confirmarLote(rid, lid) { const [, l] = findL(rid, lid); l.jogos.forEach(j => { if (j.st === 'novo') j.sel = true; }); guardar(rid, lid, 'salvo'); }
 // guardar o lote fechado inteiro como rascunho, sem precisar abrir a pasta nem listar os jogos
 function rascunhoLote(rid, lid) { const [, l] = findL(rid, lid); l.jogos.forEach(j => { if (j.st === 'novo') j.sel = true; }); guardar(rid, lid, 'rasc'); }
-function fechPadrao(tam) {
-  // grupo inicial: as 7 do último sorteio + as mais frequentes fora dele, até fechar o tamanho
-  const h = hist(), ult = S.draws.at(-1) ? S.draws.at(-1).n.slice() : [];
-  const resto = Array.from({ length: NUM }, (_, i) => i + 1).filter(n => !ult.includes(n)).sort((a, b) => h.cnt[b] - h.cnt[a]);
-  return new Set([...ult, ...resto.slice(0, tam - ult.length)]);
-}
-function setFechTam(tam) { UI.fechTam = tam; UI.fechSel = fechPadrao(tam); render(); }
-function outroGrupoFech() {
-  // novo grupo sorteado pelo app, com peso pela frequência histórica (você não escolhe nada)
-  const tam = UI.fechTam || 12, h = hist(), atual = UI.fechSel ? [...UI.fechSel].sort((a, b) => a - b).join(',') : '';
-  let g = new Set();
-  for (let tent = 0; tent < 20; tent++) {
-    g = new Set();
-    while (g.size < tam) {
-      let tot = 0; for (let n = 1; n <= NUM; n++) if (!g.has(n)) tot += h.cnt[n] + 10;
-      let x = Math.random() * tot;
-      for (let n = 1; n <= NUM; n++) { if (g.has(n)) continue; x -= h.cnt[n] + 10; if (x <= 0) { g.add(n); break; } }
-    }
-    if ([...g].sort((a, b) => a - b).join(',') !== atual) break;
-  }
-  UI.fechSel = g; render();
-}
-// se o grupo estiver incompleto (ajuste manual pela metade), o app completa sozinho com as mais frequentes
-function completaGrupo() {
-  const tam = UI.fechTam || 12;
-  if (!UI.fechSel) UI.fechSel = fechPadrao(tam);
-  if (UI.fechSel.size > tam) UI.fechSel = new Set([...UI.fechSel].slice(0, tam));
-  if (UI.fechSel.size < tam) { const h = hist(); const resto = Array.from({ length: NUM }, (_, i) => i + 1).filter(n => !UI.fechSel.has(n)).sort((a, b) => h.cnt[b] - h.cnt[a]); for (const n of resto) { if (UI.fechSel.size >= tam) break; UI.fechSel.add(n); } }
-  return [...UI.fechSel].sort((a, b) => a - b);
-}
-function togFech(n) {
-  if (!UI.fechSel) UI.fechSel = fechPadrao(UI.fechTam || 12);
-  if (UI.fechSel.has(n)) UI.fechSel.delete(n);
-  else if (UI.fechSel.size < (UI.fechTam || 12)) UI.fechSel.add(n);
-  else return toast(`O grupo do fechamento tem ${UI.fechTam || 12} dezenas`);
-  render();
-}
-async function gerarFechUI() {
-  if (UI.gerando) return;
-  const G = completaGrupo(); // grupo automático: um toque gera, sem exigir escolha manual
-  UI.gerando = true;
-  const b = document.getElementById('fechBtn'); if (b) { b.disabled = true; b.textContent = 'Gerando fechamento…'; }
-  await sleep();
-  try {
-    const k = qtdJogos(), r = garanteRodada(), usados = r.lotes.flatMap(l => l.jogos.map(j => j.m));
-    const gs = await gerarFechamento(G, k, usados, (feitos, tot) => { const e = document.getElementById('fechProg'); if (e) e.textContent = `Gerando… ${feitos}/${tot} jogos`; });
-    if (!gs.length) return toast('Não há mais jogos diferentes para gerar neste concurso');
-    const gar = garantiaFechamento(gs, G), ms = mesesEquilibrados(gs.length);
-    const loteF = { id: uid(), ts: Date.now(), strat: 'otimiza', stratMes: 'aleat', fech: { g: G, gar: gar.gar, frac4: gar.frac4, frac5: gar.frac5, frac6: gar.frac6 }, jogos: gs.map((m, i) => ({ m, ms: ms[i], st: 'novo', sel: true, e: 'otimiza' })) };
-    r.lotes.push(loteF); save(); render(); rolaParaLote(loteF.id);
-    toast(`📁 Fechamento pronto: garantia de ${gar.gar}+ se 6+ caírem no grupo`, 4500);
-  } finally { UI.gerando = false; }
-}
 function guardar(rid, lid, st) {
   { const [r0] = findL(rid, lid); if (encerrado(r0)) { fechaNovos(); render(); return avisoEncerrado(r0); } }
   const [r, l] = findL(rid, lid), marc = l.jogos.filter(j => j.st === 'novo' && j.sel), n = marc.length;
@@ -1105,7 +1001,7 @@ async function calibrar() {
 }
 
 /* ================= interface ================= */
-const UI = { op: {}, sim: {}, teim: {}, aberto: {}, fechTam: 12, jsub: 'gerar', foraT: '', foraMs: null, tab: 'jogar', sel: new Set(), selMes: null, ultimo: null, numJ: 'todos', bt: null };
+const UI = { op: {}, sim: {}, teim: {}, aberto: {}, jsub: 'gerar', foraT: '', foraMs: null, tab: 'jogar', sel: new Set(), selMes: null, ultimo: null, numJ: 'todos', bt: null };
 const ICONS = {
   jogar: '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z"/>',
   salvos: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
@@ -1131,23 +1027,6 @@ const gameTxt = gs => gs.map((g, i) => `Jogo ${i + 1}: ${toNums(g.m).map(pad).jo
 const qtdDz = m => { const n = pop(m); return n > SORT ? ` · ${n} dezenas = ${nApostas(m)} apostas` : ''; };
 async function copiar(t) { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch (e) { toast('Não deu para copiar'); } }
 
-function fechamentoHTML(qtd) {
-  const tam = UI.fechTam || 12;
-  if (!UI.fechSel) UI.fechSel = fechPadrao(tam);
-  const n = UI.fechSel.size, grupo = [...UI.fechSel].sort((a, b) => a - b);
-  return `<h3>🎯 Fechamento automático (${tam} dezenas)</h3>
-    <p class="mu" style="margin:0 0 8px"><b>Como funciona, sem complicar:</b> você não precisa escolher nada — o app escolhe sozinho um grupo maior de dezenas (aqui, <b>${tam} dezenas</b>: as do último sorteio + as mais frequentes) e monta os <b>${qtd} jogo(s)</b> usando <b>só dezenas desse grupo</b>, combinando elas entre si da forma mais espalhada possível, com os meses equilibrados. A ideia: se o sorteio cair dentro do grupo, algum jogo acerta bastante. É só tocar em gerar e depois confirmar o lote ou guardar como rascunho.</p>
-    <div class="conta" style="margin:0 0 8px">🎯 <b>Exemplo com números:</b> grupo de <b>12 dezenas</b> e <b>50 jogos</b> só com elas. <b>Se</b> pelo menos <b>6 das 7 dezenas sorteadas</b> estiverem dentro do grupo, pelo menos um dos 50 jogos faz <b>5 acertos ou mais</b> — é essa a "garantia" do fechamento. <span class="mu">Com menos jogos a garantia pode ser menor que 5+: a garantia exata do teu lote é calculada caso a caso depois de gerar (enumeração de todos os sorteios com 6+ no grupo) e aparece no cartão do lote, sem chute.</span></div>
-    <p class="mu" style="margin:0 0 8px"><b>O porém (importante):</b> a garantia só vale <b>se a condição acontecer</b> — 6 ou mais das sorteadas dentro do grupo. Com um grupo de ${tam} dezenas, isso tem chance de <b>≈ ${pctF(pCondFech(tam))} por concurso</b> (mais ou menos <b>1 vez em ${Math.round(1 / pCondFech(tam))} concursos</b>), ou seja: é raro. Na grande maioria dos concursos as sorteadas caem fora do grupo e o fechamento não garante nada. Ele também <b>não aumenta a chance de as dezenas sorteadas caírem no teu grupo</b> — nenhum grupo é mais "quente" que outro; o fechamento só organiza os jogos para aproveitar bem <i>se</i> isso acontecer. E o <b>mês da sorte fica fora da garantia</b> (os meses só vão equilibrados entre os jogos).</p>
-    <p style="margin:0 0 8px"><span class="mu">Grupo que o app escolheu:</span><br><b>${grupo.map(pad).join(' ')}</b></p>
-    <button class="btn sec" id="fechBtn" onclick="gerarFechUI()">Gerar fechamento automático · ${qtd} jogo(s) · ${brl(qtd * S.cfg.preco)}</button>
-    <div class="row" style="margin-top:8px"><button class="lnk" onclick="outroGrupoFech()">🔄 App escolher outro grupo</button></div>
-    <details style="margin-top:8px"><summary class="mu">Ajustar na mão (opcional)</summary>
-    <div class="seg" style="margin-top:8px">${[11, 12, 13].map(t => `<button class="${tam === t ? 'on' : ''}" onclick="setFechTam(${t})">${t} dezenas</button>`).join('')}</div>
-    <div class="vol">${Array.from({ length: NUM }, (_, i) => `<button class="${UI.fechSel.has(i + 1) ? 'on' : ''}" onclick="togFech(${i + 1})">${pad(i + 1)}</button>`).join('')}</div>
-    <p class="mu" style="margin:4px 0 0">${n}/${tam} dezenas no grupo${n === tam ? '' : ' — se gerar assim, o app completa o grupo sozinho'}</p></details>
-    <p class="mu" id="fechProg" style="margin:6px 0 0"></p>`;
-}
 function vJogar() {
   if (!S.draws.length) return `<div class="card"><h2>Bem-vindo 👋</h2>
     <p class="mu">Para começar, o app precisa do histórico de sorteios.</p>
@@ -1177,7 +1056,7 @@ function vJogar() {
     <p class="mu" style="margin:6px 0 12px">Os jogos são divididos entre as estratégias das dezenas: quem está melhor no ranking (hoje, <b>${SN(sid)}</b>) faz mais jogos. O mês vem da líder do mês, exceto nos jogos de cobertura, que ganham meses equilibrados.</p>
     ${UI.bt ? `<div class="note" style="margin:0 0 10px">⏳ Calibrando o ranking com o passado… aguarde um pouco.</div>` : ''}
     <label class="f">Quantos jogos gerar</label>
-    <input type="range" id="qtdSlider" min="1" max="200" value="${qtd}" oninput="qtdLabel(this)" style="padding:0">
+    <div class="seg" style="margin-bottom:8px">${[10, 50, 100, 200].map(n => `<button data-qtd="${n}" class="${qtd === n ? 'on' : ''}" onclick="setQtd(${n})">${n}</button>`).join('')}</div>
     <div class="row" style="flex-wrap:nowrap"><input type="number" id="qtdInput" inputmode="numeric" min="1" max="200" value="${qtd}" style="width:90px" oninput="qtdLabel(this)">
     <button class="btn" id="gbtn" onclick="gerarMais()">Gerar ${qtd} jogo(s) · ${brl(qtd * S.cfg.preco)}</button></div>
     <p class="mu" id="mixprev" style="margin:8px 0 0">🧩 ${misturaTxt(qtd)}</p>
@@ -1186,9 +1065,8 @@ function vJogar() {
     for (const l of novos) {
       const js = l.jogos.map((j, i) => [j, i]).filter(([j]) => j.st === 'novo'), nSel = js.filter(([j]) => j.sel).length, t = UI.teim[l.id] || 1, aberto = !!UI.aberto[l.id], custoSel = js.filter(([j]) => j.sel).reduce((a, [j]) => a + custoJogo(j.m), 0);
       const quando = new Date(l.ts).toLocaleDateString('pt-BR') + ' às ' + new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      const tipo = l.fech ? `🎯 Fechamento ${l.fech.g.length} dezenas` : l.mix ? '🧩 Mistura de estratégias' : SN(l.strat);
+      const tipo = l.mix ? '🧩 Mistura de estratégias' : SN(l.strat);
       h += `<div class="lote" id="lote-${l.id}"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">📁</span><span><b>Lote fechado · ${js.length} jogo(s)</b><br><span class="mu">${quando} · ${tipo}</span></span></div>
-      ${l.fech ? `<div class="conta">🎯 <b>Garantia verificada por enumeração:</b> se 6 ou mais das sorteadas caírem no teu grupo de ${l.fech.g.length}, pelo menos um jogo faz <b>${l.fech.gar}+ acertos</b> (4+ em ${pct(l.fech.frac4)} desses casos · 5+ em ${pct(l.fech.frac5)} · 6+ em ${pct(l.fech.frac6)}). <span class="mu">A condição em si tem chance de ≈ ${pctF(pCondFech(l.fech.g.length))} por concurso, e o mês fica fora da garantia (meses equilibrados entre os jogos). Grupo: ${l.fech.g.map(pad).join(' ')}</span></div>` : ''}
       ${contaHonesta(aberto ? nSel : js.length, t)}
       ${coberturaHTML(js.map(([j]) => j), S.cfg.preco)}
       <label class="f">🔁 Teimosinha (repetir a aposta)</label><select onchange="UI.teim[${l.id}]=+this.value;render()">${TEIM.map(v => `<option value="${v}" ${v === t ? 'selected' : ''}>${v === 1 ? 'Só este concurso' : `${v} concursos (${c} a ${c + v - 1})`}</option>`).join('')}</select>
@@ -1302,7 +1180,7 @@ function vAjuda() {
     ${ex('com 100 previsões, o limite é 1,58 + 2 × 0,99 ÷ 10 ≈ <b>1,78</b>. Se a média for 1,85, a previsão é liberada 🔓. Se for 1,65, continua em observação 🔒. Com 400 previsões o limite cai para ≈ 1,68, porque com mais concursos a sorte balança menos.')}
     <p>Enquanto estiver travada, ela aparece no ranking com a etiqueta <b>em observação</b>, e o selo <b>líder</b> vai para quem realmente está escolhendo seus jogos. O placar da previsão (aba Resultado) mostra quanto falta.</p>`) +
   sec('📁 Pastas, rascunhos e simulação', `<p>Cada vez que você gera e salva, nasce uma <b>pasta</b> com o concurso, a data e a hora.</p>
-    <p><b>Jogos gerados e não salvos</b> viram rascunho sozinhos quando as apostas fecham, para você ver como teriam ido. E enquanto as apostas não fecham, dá para ir e voltar: abra a pasta e toque em <b>Apostar os rascunhos</b> ou em <b>Voltar apostas para rascunho</b>. Depois do fechamento, não muda mais.</p>
+    <p><b>Jogos gerados e não salvos</b> viram rascunho sozinhos quando as apostas fecham, para você ver como teriam ido. E enquanto as apostas não fecham, dá para ir e voltar: abra a pasta e toque em <b>Apostar os rascunhos</b> ou em <b>Voltar apostas para rascunho</b>. Depois do encerramento das apostas, não muda mais.</p>
     ${ex('você guardou a previsão como rascunho e mudou de ideia. Toque em "Apostar a previsão" (aba Resultado) ou abra a pasta 🔮 e toque em "Apostar os rascunhos". Ela passa a contar no gasto e no placar. Mudou de ideia de novo? Toque em "Voltar apostas para rascunho" e ela sai do gasto.')}
     <ul><li>🏆 na capa: seus jogos salvos ganharam.</li><li>💡 na capa: os rascunhos teriam ganhado.</li></ul>
     <p><b>Simular no passado:</b> dentro da pasta, o app pega aqueles jogos (com o mês) e confere com sorteios antigos.</p>
@@ -1329,7 +1207,7 @@ function vAjuda() {
     ${ex('você já conferiu 100 jogos. O esperado era fazer 4 acertos umas 2,7 vezes e acertar o mês umas 8,3 vezes. Você fez 4 acertos 3 vezes e acertou o mês 9 vezes. Sua média foi 1,61, perto dos 1,58 que a sorte dá. Também aparece quanto você gastou e ganhou em cada ano.')}`) +
   sec('🧮 Conta honesta', `<p>Em cada grupo de jogos gerados, o app mostra a chance real de ganhar <b>pelo menos um prêmio</b> com os jogos marcados (contando o mês), e quanto, em média, volta em prêmios por aposta.</p>
     ${ex('com 2 jogos marcados, a chance de pelo menos um prêmio é ≈ 21%. Mas quase sempre esse prêmio é o do mês, que só devolve os R$ 2,50 da aposta. Cada aposta de R$ 2,50 devolve, em média, só uns R$ 1,10 a R$ 1,40 em prêmios. Ou seja, mais da metade fica com a loteria.')}`) +
-  sec('🎯 Orçamento e lote fechado', `<p><b>Painel de orçamento:</b> na aba Jogar, o controle de quantidade (deslize de 1 a 200) mostra o custo e a chance aproximada de pelo menos um prêmio de 4+, 5+, 6+, 7 acertos e do mês com aquele número de jogos, pela conta 1−(1−p)ⁿ. Com 100 jogos: ≈ 95% de algum 4+, ≈ 20% de algum 5+, ≈ 0,64% de algum 6+ e ≈ 0,0038% de 7 acertos. O preço da aposta é ajustável em Ajustes.</p>
+  sec('🎯 Orçamento e lote fechado', `<p><b>Painel de orçamento:</b> na aba Jogar, o controle de quantidade (botões rápidos de 10/50/100/200 ou digite de 1 a 200) mostra o custo e a chance aproximada de pelo menos um prêmio de 4+, 5+, 6+, 7 acertos e do mês com aquele número de jogos, pela conta 1−(1−p)ⁿ. Com 100 jogos: ≈ 95% de algum 4+, ≈ 20% de algum 5+, ≈ 0,64% de algum 6+ e ≈ 0,0038% de 7 acertos. O preço da aposta é ajustável em Ajustes.</p>
     <p><b>Lote fechado:</b> ao gerar, os jogos nascem numa pasta fechada, sem listar na tela. Toque em <b>Confirmar lote</b> para salvar todos para apostar sem abrir, em <b>Guardar lote como rascunho</b> para guardar todos como rascunho também sem abrir, ou em <b>Abrir e ver</b> para escolher jogo a jogo. Lote confirmado fica na aba <b>Salvos</b>. Na conferência, as <b>premiadas vêm na frente</b>, do maior para o menor acerto, com o mês como desempate.</p>
     <p><b>Meses equilibrados:</b> nos jogos de cobertura, cada mês aparece quase o mesmo número de vezes. Com 12 jogos ou mais, todos os meses aparecem, então o prêmio do mês (o valor da aposta) vem em pelo menos um jogo — bem menos que o custo do lote, mas é um retorno garantido dessa parte.</p>`) +
   sec('💰 Prêmios: fixos e rateio real', `<p>No Dia de Sorte, três prêmios são <b>fixos</b>: 4 acertos = R$ 5,00, 5 acertos = R$ 25,00 e o Mês de Sorte = R$ 2,50. Os de 6 e 7 acertos mudam a cada concurso (dependem de quantas pessoas acertaram).</p>
@@ -1338,7 +1216,7 @@ function vAjuda() {
     <p>Os valores de Ajustes ficam só como reserva, para concursos sem rateio (os importados pela planilha, por exemplo).</p>`) +
   sec('⏰ Horários e apostas encerradas', `<p>O Dia de Sorte tem sorteio de <b>segunda a sexta às 21h</b> e no <b>domingo às 11h</b>. Sábado não tem sorteio.</p>
     <ul><li>Segunda a sexta: as apostas fecham às <b>20h</b> do mesmo dia.</li><li>Domingo: as apostas fecham às <b>22h do sábado</b>.</li></ul>
-    <p>A API às vezes demora para publicar o resultado. Nesse intervalo, o app usa a data do próximo sorteio que veio da API: passou do horário de fechamento, ele entende que aquele concurso já está fechado. Em feriados ou datas especiais, a data vem da própria API.</p>
+    <p>A API às vezes demora para publicar o resultado. Nesse intervalo, o app usa a data do próximo sorteio que veio da API: passou do horário de encerramento, ele entende que aquele concurso já está fechado. Em feriados ou datas especiais, a data vem da própria API.</p>
     ${ex('é sábado, 23h. O sorteio de domingo já fechou às 22h. Se você gerar jogos agora, eles vão para o concurso de <b>segunda</b>, e aparece o aviso "As apostas do concurso X já fecharam". A previsão desse concurso fica sem os botões de apostar ("apostas encerradas"), mas continua no placar.')}
     <p>Quando as apostas de um concurso fecham:</p><ul><li>jogos gerados e <b>não salvos</b> viram <b>rascunho</b> sozinhos, para não sumirem;</li><li>a pasta mostra o selo <b>⏳ fechado, aguardando resultado</b>;</li><li>não dá mais para trocar aposta e rascunho: o app avisa "As apostas para o concurso X já encerraram".</li></ul>
     <p>Numa teimosinha, só as pastas dos concursos ainda abertos podem mudar. Os horários podem ser ajustados em <b>Ajustes</b>, se a Caixa mudar.</p>`) +
@@ -1376,7 +1254,7 @@ function vSalvos() {
     // premiadas na frente: maior acerto primeiro, mês certo como desempate
     const ordena = gs => gs.map((g, i) => [g, i]).sort((a, b) => r.res ? (pop(b[0].m & r.res) - pop(a[0].m & r.res)) || ((b[0].ms === r.resMs) - (a[0].ms === r.resMs)) || (a[1] - b[1]) : a[1] - b[1]);
     const cSv = sv.reduce((a, g) => a + custoJogo(g.m, preco), 0);
-    return `<details class="card folder ${ganho ? 'win' : teria ? 'maybe' : ''}" ${UI.op[l.id] ? 'open' : ''} ontoggle="UI.op[${l.id}]=this.open"><summary class="row sp"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">${ganho ? '🏆' : teria ? '💡' : '📁'}</span><span><b>Concurso ${r.c}</b> <span class="mu">· ${sv.length + rs.length} jogos</span><br><span class="mu">${quando}</span>${l.prev || l.teim || l.fora || l.mix || l.fech ? `<br><span class="tags">${l.fech ? `<span>🎯 fechamento ${l.fech.g.length} · garantia ${l.fech.gar}+ se 6+ no grupo</span>` : ''}${l.mix ? '<span>🧩 mistura</span>' : ''}${l.prev ? '<span>🔮 previsão</span>' : ''}${l.teim ? `<span>🔁 teimosinha ${l.teim.i}/${l.teim.n}</span>` : ''}${l.fora ? '<span>📥 de fora</span>' : ''}</span>` : ''}</span></span>${st}</summary>
+    return `<details class="card folder ${ganho ? 'win' : teria ? 'maybe' : ''}" ${UI.op[l.id] ? 'open' : ''} ontoggle="UI.op[${l.id}]=this.open"><summary class="row sp"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">${ganho ? '🏆' : teria ? '💡' : '📁'}</span><span><b>Concurso ${r.c}</b> <span class="mu">· ${sv.length + rs.length} jogos</span><br><span class="mu">${quando}</span>${l.prev || l.teim || l.fora || l.mix ? `<br><span class="tags">${l.mix ? '<span>🧩 mistura</span>' : ''}${l.prev ? '<span>🔮 previsão</span>' : ''}${l.teim ? `<span>🔁 teimosinha ${l.teim.i}/${l.teim.n}</span>` : ''}${l.fora ? '<span>📥 de fora</span>' : ''}</span>` : ''}</span></span>${st}</summary>
       <div style="margin-top:10px">${r.res ? `<h3 style="margin-top:0">Sorteadas</h3>${balls(r.res, 0, r.resMs)}` : ''}
       ${l.teim ? `<div class="note" style="margin:0 0 6px">🔁 Teimosinha ${l.teim.i} de ${l.teim.n}: a mesma aposta vale para ${l.teim.n} concursos seguidos. Custo total da teimosinha: <b>${brl(cSv * l.teim.n)}</b>.</div>` : ''}
       ${r.res && temRateio(r.c) ? `<p class="mu" style="margin:0 0 4px;font-size:12px">💰 Prêmios com o rateio real deste concurso.</p>` : ''}
@@ -1388,7 +1266,7 @@ function vSalvos() {
       <div style="margin-top:8px;text-align:center"><button class="lnk" onclick="apagarPasta(${r.id},${l.id})">Apagar pasta</button></div></div></details>`;
   }).join('');
 }
-// antes do fechamento, rascunhos de uma pasta podem virar aposta (e vice-versa)
+// antes do encerramento, rascunhos de uma pasta podem virar aposta (e vice-versa)
 function apostarRasc(rid, lid) {
   const [r, l] = findL(rid, lid); if (encerrado(r)) return avisoEncerrado(r);
   const rs = l.jogos.filter(j => j.st === 'rasc'); if (!rs.length) return;
