@@ -166,7 +166,7 @@ function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.class
 
 /* ================= estado ================= */
 const KEY = 'diasorte-v1';
-const VERSAO = 4; // acompanha o cache do sw.js (diasorte-v4)
+const VERSAO = 5; // acompanha o cache do sw.js (diasorte-v5)
 const DEF = () => ({ draws: [], rounds: [], score: {}, scoreMes: {}, bt: null, prevs: [], cfg: { jogos: 2, preco: 2.5, p4: 5, p5: 25, p6: 3000, p7: 1500000, pm: 2.5, janela: 20, prevFix: 5, limite: 0, fecha: 20, fechaVes: 22 } });
 const okData = v => typeof v === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -917,6 +917,7 @@ async function gerarMais() {
   await sleep();
   try { gerarMaisSync(); } finally { UI.gerando = false; }
 }
+function rolaParaLote(lid) { const el = document.getElementById('lote-' + lid); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function gerarMaisSync() {
   const h = hist(), k = qtdJogos(), mid = liderMes(), r = garanteRodada(), plano = mistura(k);
   const usados = r.lotes.flatMap(l => l.jogos.map(j => j.m)), jogos = [], viz = [];
@@ -929,7 +930,7 @@ function gerarMaisSync() {
   resto.forEach((j, i) => j.ms = msResto[i]);
   const lote = { id: uid(), ts: Date.now(), strat: plano[0].id, stratMes: mid, mix: true, jogos };
   r.lotes.push(lote);
-  save(); render();
+  save(); render(); rolaParaLote(lote.id);
   toast(`📁 Lote fechado com ${jogos.length} jogo(s): confirme, guarde como rascunho ou abra para ver`);
   if (jogos.length < k) toast(`Só deu para gerar ${jogos.length} de ${k} jogos diferentes`, 4000);
 }
@@ -988,8 +989,8 @@ async function gerarFechUI() {
     const gs = await gerarFechamento(G, k, usados, (feitos, tot) => { const e = document.getElementById('fechProg'); if (e) e.textContent = `Gerando… ${feitos}/${tot} jogos`; });
     if (!gs.length) return toast('Não há mais jogos diferentes para gerar neste concurso');
     const gar = garantiaFechamento(gs, G), ms = mesesEquilibrados(gs.length);
-    r.lotes.push({ id: uid(), ts: Date.now(), strat: 'otimiza', stratMes: 'aleat', fech: { g: G, gar: gar.gar, frac4: gar.frac4, frac5: gar.frac5, frac6: gar.frac6 }, jogos: gs.map((m, i) => ({ m, ms: ms[i], st: 'novo', sel: true, e: 'otimiza' })) });
-    save(); render();
+    const loteF = { id: uid(), ts: Date.now(), strat: 'otimiza', stratMes: 'aleat', fech: { g: G, gar: gar.gar, frac4: gar.frac4, frac5: gar.frac5, frac6: gar.frac6 }, jogos: gs.map((m, i) => ({ m, ms: ms[i], st: 'novo', sel: true, e: 'otimiza' })) };
+    r.lotes.push(loteF); save(); render(); rolaParaLote(loteF.id);
     toast(`📁 Fechamento pronto: garantia de ${gar.gar}+ se 6+ caírem no grupo`, 4500);
   } finally { UI.gerando = false; }
 }
@@ -1181,12 +1182,12 @@ function vJogar() {
     <button class="btn" id="gbtn" onclick="gerarMais()">Gerar ${qtd} jogo(s) · ${brl(qtd * S.cfg.preco)}</button></div>
     <p class="mu" id="mixprev" style="margin:8px 0 0">🧩 ${misturaTxt(qtd)}</p>
     ${orcamentoHTML(qtd)}`;
-    const novos = r ? r.lotes.filter(l => l.jogos.some(j => j.st === 'novo')) : [];
+    const novos = r ? r.lotes.filter(l => l.jogos.some(j => j.st === 'novo')).slice().sort((a, b) => b.ts - a.ts || b.id - a.id) : [];
     for (const l of novos) {
       const js = l.jogos.map((j, i) => [j, i]).filter(([j]) => j.st === 'novo'), nSel = js.filter(([j]) => j.sel).length, t = UI.teim[l.id] || 1, aberto = !!UI.aberto[l.id], custoSel = js.filter(([j]) => j.sel).reduce((a, [j]) => a + custoJogo(j.m), 0);
       const quando = new Date(l.ts).toLocaleDateString('pt-BR') + ' às ' + new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       const tipo = l.fech ? `🎯 Fechamento ${l.fech.g.length} dezenas` : l.mix ? '🧩 Mistura de estratégias' : SN(l.strat);
-      h += `<div class="lote"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">📁</span><span><b>Lote fechado · ${js.length} jogo(s)</b><br><span class="mu">${quando} · ${tipo}</span></span></div>
+      h += `<div class="lote" id="lote-${l.id}"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">📁</span><span><b>Lote fechado · ${js.length} jogo(s)</b><br><span class="mu">${quando} · ${tipo}</span></span></div>
       ${l.fech ? `<div class="conta">🎯 <b>Garantia verificada por enumeração:</b> se 6 ou mais das sorteadas caírem no teu grupo de ${l.fech.g.length}, pelo menos um jogo faz <b>${l.fech.gar}+ acertos</b> (4+ em ${pct(l.fech.frac4)} desses casos · 5+ em ${pct(l.fech.frac5)} · 6+ em ${pct(l.fech.frac6)}). <span class="mu">A condição em si tem chance de ≈ ${pctF(pCondFech(l.fech.g.length))} por concurso, e o mês fica fora da garantia (meses equilibrados entre os jogos). Grupo: ${l.fech.g.map(pad).join(' ')}</span></div>` : ''}
       ${contaHonesta(aberto ? nSel : js.length, t)}
       ${coberturaHTML(js.map(([j]) => j), S.cfg.preco)}
