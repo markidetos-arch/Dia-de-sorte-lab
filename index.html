@@ -167,7 +167,7 @@ function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.class
 
 /* ================= estado ================= */
 const KEY = 'diasorte-v1';
-const VERSAO = 7; // acompanha o cache do sw.js (diasorte-v7)
+const VERSAO = 8; // acompanha o cache do sw.js (diasorte-v8)
 const DEF = () => ({ draws: [], rounds: [], score: {}, scoreMes: {}, bt: null, prevs: [], cfg: { jogos: 2, preco: 2.5, p4: 5, p5: 25, p6: 3000, p7: 1500000, pm: 2.5, janela: 20, prevFix: 5, limite: 0, fecha: 20, fechaVes: 22 } });
 const okData = v => typeof v === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -307,7 +307,13 @@ function amostra(w) {
 }
 function amostraMes(w) { if (!w) return 1 + Math.floor(Math.random() * 12); const t = w.slice(1, 13).reduce((a, b) => a + b, 0); let r = Math.random() * t; for (let i = 1; i <= 12; i++) { r -= w[i]; if (r <= 0) return i; } return 12; }
 // um mês para cada jogo, sorteado com o peso da estratégia de mês
-function gerarMes(h, mid, k) { const st = MSTRATS.find(s => s.id === mid) || MSTRATS[0], w = st.w ? st.w(h) : null; return Array.from({ length: k }, () => amostraMes(w)); }
+function gerarMes(h, mid, k) { // v8: meses equilibrados dentro do lote, sem apagar o peso da estratégia de mês
+  const st = MSTRATS.find(s => s.id === mid) || MSTRATS[0], w = st.w ? st.w(h) : null, freq = Array(13).fill(0), out = [];
+  while (out.length < k) { let best = amostraMes(w), bs = freq[best] + Math.random() * .5;
+    for (let t = 0; t < 5; t++) { const m = amostraMes(w), sc = freq[m] + Math.random() * .5; if (sc < bs) { bs = sc; best = m; } }
+    out.push(best); freq[best]++; }
+  return out;
+}
 function passa(m, R, h) {
   const f = feat(m), ok = (v, r) => v >= r[0] && v <= r[1];
   if (!ok(f.p, R.p) || !ok(f.s, R.s) || !ok(f.sq, R.sq) || !ok(f.q, R.q)) return false;
@@ -323,12 +329,27 @@ function gerar(h, sid, k, excl = [], sc = S.score, viz = []) {
   // várias dezenas da previsão, então o limite acompanha (4 a 6). Ordem de prioridade se não der para cumprir tudo:
   // 1º sem repetir jogo, 2º dentro dos filtros, 3º pouca sobreposição. Se não der, gera menos jogos (e avisa) em vez de sair dos filtros
   const lim = P ? Math.max(4, Math.min(6, Math.trunc(S.cfg.prevFix || 5))) : 4, ex = new Set(excl), out = [], tem = new Set(); let g = 0;
-  while (out.length < k && g < 30000) {
-    g++; const m = P ? amostraPrev(P) : amostra(w);
-    if (tem.has(m) || ex.has(m)) continue;
-    if (R && !passa(m, R, h)) continue;
-    if (g < 15000 && (out.some(o => pop(o & m) > lim) || (viz || []).some(o => pop(o & m) > lim))) continue;
-    out.push(m); tem.add(m);
+  // v8: equilíbrio de dezenas dentro do lote (réplica do Lotolab v39),
+  // contando também os jogos das outras estratégias da mistura (viz), com
+  // penalidade por sobreposição acima de 2 dezenas iguais (típica: ~1,6).
+  // Pesos da estratégia continuam mandando; média esperada segue 1,58.
+  const freq = Array(NUM + 1).fill(0), tentativas = k > 50 ? 8 : 14;
+  for (const o of viz || []) for (let i = 1; i <= NUM; i++) if (o & (1 << (i - 1))) freq[i]++;
+  while (out.length < k && g < 90000) {
+    let best = null, bs = Infinity;
+    for (let c = 0; c < tentativas && g < 90000; c++) {
+      g++; const m = P ? amostraPrev(P) : amostra(w);
+      if (tem.has(m) || ex.has(m)) continue;
+      if (R && !passa(m, R, h)) continue;
+      if (g < 45000 && (out.some(o => pop(o & m) > lim) || (viz || []).some(o => pop(o & m) > lim))) continue;
+      let sf = 0; for (let i = 1; i <= NUM; i++) if (m & (1 << (i - 1))) sf += freq[i];
+      let ov = 0; for (const o of out) ov += Math.max(0, pop(o & m) - 2);
+      const score = sf + ov * 2 + Math.random() * .5;
+      if (score < bs) { bs = score; best = m; }
+    }
+    if (!best) continue;
+    out.push(best); tem.add(best);
+    for (let i = 1; i <= NUM; i++) if (best & (1 << (i - 1))) freq[i]++;
   }
   return out;
 }
