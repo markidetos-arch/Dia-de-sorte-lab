@@ -1,6 +1,6 @@
 // Dia de Sorte Lab · service worker
-// Ao mudar o app, suba a VERSAO no index.html e o número do cache aqui juntos (diasorte-v8 ↔ VERSAO = 7)
-const CACHE = 'diasorte-v8';
+// Ao mudar o app, suba a VERSAO no index.html e o número do cache aqui juntos (diasorte-v9 ↔ VERSAO = 9)
+const CACHE = 'diasorte-v9';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
