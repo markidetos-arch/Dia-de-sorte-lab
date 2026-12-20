@@ -128,8 +128,22 @@ a{color:#ffc56b}
 .game.win.teria{border-color:rgba(255,184,77,.65);background:linear-gradient(135deg,rgba(255,184,77,.16),rgba(185,140,255,.06));box-shadow:0 0 0 3px rgba(255,184,77,.08),0 6px 22px rgba(255,184,77,.15)}
 .game.win.teria .winbadge{background:var(--warn);color:#2b1a00}
 .contp{background:var(--card2);border-radius:12px;padding:10px 12px;margin:10px 0 4px;font-size:13.5px;line-height:1.7}
-.mv{font-size:12px;font-weight:700}.mv.up{color:var(--ok)}.mv.dn{color:var(--bad)}.mv.eq{color:var(--mu)}
-.mt{width:100%;border-collapse:collapse;font-size:13px}.mt th{color:var(--mu);font-weight:600;text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}.mt td{padding:5px 4px;border-bottom:1px solid #33291b}.mt .up{color:var(--ok);font-weight:700}.mt .dn{color:var(--bad);font-weight:700}.mt .eq{color:var(--mu)}
+.rk{grid-template-columns:1fr auto;gap:4px 10px;padding:14px 0}
+.pts{grid-column:1/-1;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin-top:6px;font-size:12.5px;background:var(--card2);border-radius:10px;overflow:hidden}
+.pts th{font-weight:600;color:var(--mu);font-size:11px;padding:5px 2px 2px;text-align:center}.pts td{padding:2px 2px 6px;text-align:center;font-weight:700}
+.pts th:first-child,.pts td:first-child{text-align:left;padding-left:10px;color:var(--mu);font-weight:500;font-size:11px;width:24%}
+.pts td.big{color:var(--warn)}.pts tr.live td{color:var(--blue);padding-top:0}.pts tr.live td:first-child{color:var(--blue);opacity:.85;white-space:nowrap}
+:root{--blue:#6fb6ff}
+.ruler{grid-column:1/-1;position:relative;height:24px;margin:6px 4px 0}.ruler .axis{position:absolute;left:0;right:0;top:11px;height:2px;background:#4a3b28;border-radius:2px}
+.ruler .band{position:absolute;top:6px;height:12px;background:rgba(182,168,143,.2);border-radius:6px}.ruler .zero{position:absolute;top:2px;width:2px;height:20px;background:#8a7a5f;transform:translateX(-1px)}
+.ruler .pt{position:absolute;top:5px;width:14px;height:14px;border-radius:50%;transform:translateX(-7px);border:2px solid var(--card)}
+.vv{grid-column:1/-1;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.mais{grid-column:1/-1;font-size:12.5px}.mais summary{cursor:pointer}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin:8px 0 2px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.mv{font-size:11.5px;padding:1px 6px;border-radius:99px;background:var(--card2);vertical-align:2px;font-weight:700}.up{color:var(--ok);font-weight:700}.dn{color:var(--bad);font-weight:700}.eq{color:var(--mu)}
+.pill.lab{background:rgba(111,182,255,.12);color:var(--blue);border-color:rgba(111,182,255,.35)}
+.mud{border-color:rgba(111,182,255,.35)}.mt{width:100%;border-collapse:collapse;font-size:12.5px}.mt th{color:var(--mu);font-weight:600;font-size:10.5px;text-align:right;padding:4px 3px;border-bottom:1px solid var(--line);line-height:1.2}
+.mt th:first-child,.mt td:first-child{text-align:left}.mt td{padding:7px 3px;text-align:right;border-bottom:1px solid #33291b;white-space:nowrap}.mt td.nc{font-weight:700;color:var(--blue)}
 </style>
 </head>
 <body>
@@ -172,7 +186,7 @@ function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.class
 
 /* ================= estado ================= */
 const KEY = 'diasorte-v1';
-const VERSAO = 9; // acompanha o cache do sw.js (diasorte-v9)
+const VERSAO = 10; // acompanha o cache do sw.js (diasorte-v10)
 const DEF = () => ({ draws: [], rounds: [], score: {}, scoreMes: {}, bt: null, prevs: [], ult: null, cfg: { jogos: 2, preco: 2.5, p4: 5, p5: 25, p6: 3000, p7: 1500000, pm: 2.5, janela: 20, prevFix: 5, limite: 0, fecha: 20, fechaVes: 22 } });
 const okData = v => typeof v === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -216,7 +230,7 @@ function limpa(o) {
   }
   if (obj(o.prox)) out.prox = { c: I(o.prox.c), d: okData(o.prox.d) };
   if (obj(o.calib)) out.calib = { n: Math.max(0, I(o.calib.n)), ts: N(o.calib.ts) };
-  if (obj(o.ult) && Array.isArray(o.ult.rows)) { const rows = o.ult.rows.filter(obj).filter(x => IDS.includes(x.id)).map(x => ({ id: x.id, pos: Math.min(IDS.length, Math.max(1, I(x.pos, 1))), posA: Math.min(IDS.length, Math.max(1, I(x.posA, 1))), med: N(x.med), medA: N(x.medA), neste: x.neste == null ? null : N(x.neste) })); if (rows.length && I(o.ult.c) > 0) out.ult = { c: I(o.ult.c), ts: N(o.ult.ts), rows }; }
+  if (obj(o.ult) && Array.isArray(o.ult.rows)) { const rows = o.ult.rows.filter(obj).filter(x => IDS.includes(x.id)).map(x => ({ id: x.id, pos: Math.min(IDS.length, Math.max(1, I(x.pos, 1))), posA: Math.min(IDS.length, Math.max(1, I(x.posA, 1))), med: N(x.med), medA: N(x.medA), neste: x.neste == null ? null : N(x.neste) })); if (rows.length && I(o.ult.c) > 0) out.ult = { c: I(o.ult.c), ts: N(o.ult.ts), n: I(o.ult.n) > 0 ? Math.min(10000, I(o.ult.n)) : undefined, rows }; }
   if (obj(o.diag)) { out.diag = {}; for (const f of ['Caixa', 'Comunidade']) { const x = o.diag[f]; if (obj(x)) out.diag[f] = { ok: !!x.ok, ms: Math.max(0, I(x.ms)), c: Math.max(0, I(x.c)), erro: String(x.erro ?? '').slice(0, 160), ts: N(x.ts) }; } }
   if (obj(o.sync)) out.sync = { ts: N(o.sync.ts), ok: !!o.sync.ok, src: ['Caixa', 'Comunidade'].includes(o.sync.src) ? o.sync.src : '?', c: I(o.sync.c) };
   return out;
@@ -1088,7 +1102,7 @@ function aplicaResultado(r, m, ms) {
   // foto do ranking antes e depois deste resultado (para o cartão "O que mudou", igual ao Lotolab)
   if (temSombra && r.c >= ((S.ult && S.ult.c) || 0)) {
     const depois = ranking().map((x, i) => ({ id: x.s.id, pos: i + 1, med: x.med }));
-    S.ult = { c: r.c, ts: Date.now(), rows: depois.map(d => { const a = antes.find(x => x.id === d.id) || d; return { id: d.id, pos: d.pos, posA: a.pos, med: d.med, medA: a.med, neste: neste[d.id] ?? null }; }) };
+    S.ult = { c: r.c, ts: Date.now(), n: Math.max(...Object.values(r.shadow).map(a => a.length)), rows: depois.map(d => { const a = antes.find(x => x.id === d.id) || d; return { id: d.id, pos: d.pos, posA: a.pos, med: d.med, medA: a.med, neste: neste[d.id] ?? null }; }) };
   }
 }
 function conferir(c, nums, ms) {
@@ -1285,6 +1299,8 @@ function vAjuda() {
     <p>A aba <b>Números</b> mostra as faixas que o app usa, calculadas com os sorteios de verdade.</p>
     <p>⚠️ O filtro não aumenta a chance. Ele só evita jogos que ninguém costuma ver sair.</p>`) +
   sec('🏆 O ranking e a média de acertos', `<p>O ranking é uma <b>corrida</b> entre as estratégias. Quem acerta mais números, em média, fica na frente. A linha <b>📡 ao vivo</b> mostra só os concursos reais já conferidos, separados da calibração com o passado, e o cartão <b>🔄 O que mudou no último resultado</b> mostra a foto do ranking antes e depois de cada resultado (a setinha ao lado do nome é o mesmo movimento).</p>
+    <p>Em cada estratégia, a <b>tabela de pontos</b> mostra quantos jogos fizeram 4, 5, 6 e 7 acertos: a linha <b>geral</b> (teste com o passado + sorteios reais) e a linha azul <b>📡 ao vivo</b> (só sorteios reais). Embaixo, a <b>régua</b>: a faixa cinza é onde a média costuma ficar só com sorte, a linha do meio é o número mágico ${f2(E_AC)}, o ponto dourado é a média geral e o ponto azul é a média ao vivo. O <b>veredito</b> diz se está acima, dentro ou abaixo da sorte, e <b>mais detalhes</b> abre os números por trás (inclusive a volta por R$ 1, sem o mês).</p>
+    <p>A corrida do <b>📅 mês</b> tem o mesmo desenho: a tabela mostra quantas vezes cada estratégia acertou e errou o mês (geral e 📡 ao vivo), a régua gira em torno de 1/12 ≈ 8,3% e o veredito vem em <b>pp</b> (pontos percentuais: +0,83 pp quer dizer 0,83% acima do esperado).</p>
     ${ex('a estratégia fez 3 jogos: um acertou 1, outro 2 e outro 3. A média é (1 + 2 + 3) ÷ 3 = <b>2 acertos por jogo</b>.')}
     <p>Por que média de acertos e não dinheiro? Porque um único jogo de 7 acertos vale milhões. Se contasse dinheiro, um golpe de sorte deixaria uma estratégia em 1º para sempre. A média conta <b>todos</b> os jogos, inclusive os de 6 e 7, sem exagero.</p>
     <p><b>O número mágico é ${f2(E_AC)}.</b> Escolhendo 7 de 31 números, qualquer jogo acerta em média 7 × 7 ÷ 31 ≈ 1,58, até de olhos fechados. Só é interessante quem fica acima disso por muito tempo.</p>
@@ -1577,8 +1593,8 @@ function colar(t) {
 // 📡 ao vivo: só os concursos reais já conferidos (jogos sombra), derivado das rodadas —
 // separado do geral (que mistura a calibração com o passado), igual ao Lotolab
 function aoVivo() {
-  const o = {}; STRATS.forEach(s => o[s.id] = { j: 0, s: 0, c: 0 });
-  for (const r of S.rounds) if (r.res && r.shadow) for (const sid in r.shadow) { const x = o[sid], gs = r.shadow[sid]; if (!x || !gs.length) continue; x.c++; for (const g of gs) { x.j++; x.s += pop(g & r.res); } }
+  const o = {}; STRATS.forEach(s => o[s.id] = { j: 0, s: 0, c: 0, h: [0, 0, 0, 0] });
+  for (const r of S.rounds) if (r.res && r.shadow) for (const sid in r.shadow) { const x = o[sid], gs = r.shadow[sid]; if (!x || !gs.length) continue; x.c++; for (const g of gs) { const t = pop(g & r.res); x.j++; x.s += t; if (t >= 4) x.h[t - 4]++; } }
   return o;
 }
 function aoVivoMes() {
@@ -1586,39 +1602,69 @@ function aoVivoMes() {
   for (const r of S.rounds) if (r.res && r.smes) for (const mid in r.smes) { const x = o[mid], gs = r.smes[mid]; if (!x || !gs.length) continue; x.c++; for (const ms of gs) { x.j++; if (ms === r.resMs) x.a++; } }
   return o;
 }
+const f3 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }), f2n = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nint = v => v ? v.toLocaleString('pt-BR') : '–';
 function rankList(sc, unit) {
-  const r = ranking(sc), meds = r.filter(x => x.sc.js).map(x => x.med), lo = Math.min(E_AC - .1, ...meds), hi = Math.max(E_AC + .1, ...meds);
-  const V = unit ? aoVivo() : null, U = unit && S.ult ? new Map(S.ult.rows.map(x => [x.id, x])) : null;
-  return r.map((x, i) => { const roi = x.sc.j ? x.ret / (x.sc.j * S.cfg.preco) : 0, d = x.med - E_AC, v = V && V[x.s.id], u = U && U.get(x.s.id);
+  const V = unit ? aoVivo() : null, L = unit ? lider(sc) : null, U = unit && S.ult ? new Map(S.ult.rows.map(x => [x.id, x])) : null;
+  const r = ranking(sc), lo = E_AC - .4, hi = E_AC + .4, X = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+  return r.map((x, i) => {
+    const mg = x.sc.js ? 2 * SD_AC / Math.sqrt(x.sc.js) : 0, d = x.med - E_AC, tem = !!x.sc.js, ac = tem && x.med > E_AC + mg, ab = tem && x.med < E_AC - mg;
+    const v = V && V[x.s.id], u = U && U.get(x.s.id), roi = x.sc.j ? x.ret / (x.sc.j * (S.cfg.preco || 2.5)) : 0;
     const mv = u ? (u.posA > u.pos ? `<span class="mv up">▲${u.posA - u.pos}</span>` : u.posA < u.pos ? `<span class="mv dn">▼${u.pos - u.posA}</span>` : `<span class="mv eq">=</span>`) : '';
-    const mg = x.sc.js ? 2 * SD_AC / Math.sqrt(x.sc.js) : 0, ver = !x.sc.js ? 'sem média' : d > mg ? '▲ acima da sorte' : d < -mg ? '▼ abaixo da sorte' : '● dentro da sorte';
-    return `<div class="rk"><div><b>${i + 1}. ${x.s.nome}</b> ${mv} ${unit && x.sc.j && x.s.id === lider(sc) ? '<span class="pill ac">líder</span>' : ''}${x.s.ctl ? ' <span class="pill">controle</span>' : ''}${travada(x.s) ? ' <span class="pill wn">em observação</span>' : ''}<div class="mu">${x.sc.j} jogos · 4+ em ${pct(x.hit)} · ${x.sc.h.map((c, k) => c ? `${4 + k} ac.:${c}` : '').filter(Boolean).join(' ')}</div></div>
-    <div style="text-align:right"><b>${x.med.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</b><div class="mu">acertos/jogo</div></div>
-    <div class="mu" style="grid-column:1/-1;font-size:12px">${ver}${x.sc.js ? ` · ${d >= 0 ? '+' : ''}${d.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} vs. esperado (${f2(E_AC)})` : ''} · volta ${pct(roi)} por R$1 (sem o mês)${v && v.j ? ` · <span style="color:#dcc6ff">📡 ao vivo ${(v.s / v.j).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${v.c} concurso(s) real(is))</span>` : ''}</div>
-    <div class="bar"><i class="${x.s.ctl ? 'ctl' : ''}" style="width:${x.sc.js ? Math.max(3, (x.med - lo) / (hi - lo) * 100) : 0}%"></i></div></div>`; }).join('');
+    const tags = (x.s.id === L && x.sc.j ? ' <span class="pill ac">líder</span>' : '') + (x.s.ctl ? ' <span class="pill">controle</span>' : '') + (travada(x.s) ? ' <span class="pill wn">em observação</span>' : '') + (x.s.lab ? ' <span class="pill lab">🧪 lab</span>' : '');
+    const linha = (nome, h, cls) => `<tr class="${cls}"><td>${nome}</td>${h.map((c, k) => `<td class="${c && k >= 2 ? 'big' : ''}">${nint(c)}</td>`).join('')}</tr>`;
+    return `<div class="rk">
+      <div><b>${i + 1}. ${x.s.nome}</b> ${mv}${tags}<div class="mu">${x.sc.j.toLocaleString('pt-BR')} jogos · prêmio em ${pct(x.hit)}</div></div>
+      <div style="text-align:right"><b style="font-size:17px">${tem ? f3(x.med) : '–'}</b><div class="mu">acertos/jogo</div></div>
+      <table class="pts"><tr><th>pontos</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>${linha('geral', x.sc.h, '')}${v ? linha('📡 ao vivo', v.h, 'live') : ''}</table>
+      ${tem ? `<div class="ruler"><div class="axis"></div><div class="band" style="left:${X(E_AC - mg)}%;width:${X(E_AC + mg) - X(E_AC - mg)}%"></div><div class="zero" style="left:50%"></div>${v && v.j ? `<div class="pt" style="left:${X(v.s / v.j)}%;background:var(--blue)"></div>` : ''}<div class="pt" style="left:${X(x.med)}%;background:var(--ac)"></div></div>` : ''}
+      <div class="vv"><span class="${ac ? 'pos' : ab ? 'neg' : 'mu'}">${!tem ? 'sem dados' : ac ? '▲ acima da sorte' : ab ? '▼ abaixo da sorte' : '● dentro da sorte'}${tem ? ' · ' + (d >= 0 ? '+' : '') + f3(d) : ''}</span>${v ? `<span style="color:var(--blue)">📡 ao vivo ${v.j ? f2n(v.s / v.j) : '–'} <span class="mu">(${v.c})</span></span>` : ''}</div>
+      <details class="mais"><summary class="mu">▸ mais detalhes</summary><div class="mu" style="line-height:1.7;margin-top:4px">Geral: ${tem ? f3(x.med) : '–'} em ${x.sc.j.toLocaleString('pt-BR')} jogos<br>Faixa da sorte com ${x.sc.js.toLocaleString('pt-BR')} jogos: ${f3(E_AC - mg)} a ${f3(E_AC + mg)}${v ? `<br>Ao vivo: ${v.j ? f2n(v.s / v.j) : '–'} em ${v.j} jogos (${v.c} concursos reais)` : ''}<br>Volta por R$ 1: ${pct(roi)} (sem o mês)${x.s.lab ? '<br>🧪 Estratégia do laboratório: está aqui para ser testada.' : ''}</div></details>
+    </div>`;
+  }).join('');
 }
 // cartão "o que mudou no último resultado": foto do ranking antes e depois (igual ao Lotolab)
 function mudouCard() {
-  const U = S.ult; if (!U || !U.rows.length) return `<div class="card"><h2>🔄 O que mudou no último resultado</h2><p class="mu" style="margin:0">Aparece depois do próximo resultado conferido: o app tira uma foto do ranking antes e depois.</p></div>`;
+  const U = S.ult; if (!U || !U.rows.length) return `<div class="card mud"><h2>🔄 O que mudou no último resultado</h2><p class="mu" style="margin:0">Aparece depois do próximo resultado conferido: o app tira uma foto do ranking antes e depois.</p></div>`;
   const rows = U.rows.slice().sort((a, b) => a.pos - b.pos), f4 = v => (v >= 0 ? '+' : '−') + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
-  return `<div class="card"><h2>🔄 O que mudou no último resultado</h2><p class="mu" style="margin:0 0 8px">Concurso ${U.c} · média dos jogos sombra de cada estratégia neste concurso</p>
+  const rodada = S.rounds.find(r => r.c === U.c && r.shadow), N = U.n || (rodada ? Math.max(0, ...Object.values(rodada.shadow).map(a => a.length)) : 0) || S.cfg.jogos;
+  return `<div class="card mud"><h2>🔄 O que mudou no último resultado</h2><p class="mu" style="margin:0 0 8px">Concurso ${U.c} · cada estratégia fez ${N} jogos sombra</p>
     <table class="mt"><tr><th>Estratégia</th><th>Neste<br>concurso</th><th>Posição<br>antes → agora</th><th>Média<br>geral</th></tr>
-    ${rows.map(x => { const dm = x.med - x.medA, dp = x.posA - x.pos; return `<tr><td>${SN(x.id)}</td><td>${x.neste == null ? '–' : x.neste.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td>${x.posA}º → ${x.pos}º ${dp > 0 ? `<span class="up">▲${dp}</span>` : dp < 0 ? `<span class="dn">▼${-dp}</span>` : '<span class="eq">=</span>'}</td><td class="${Math.abs(dm) < 5e-5 ? 'eq' : dm > 0 ? 'up' : 'dn'}">${Math.abs(dm) < 5e-5 ? '0,0000' : f4(dm)}</td></tr>`; }).join('')}</table>
-    <p class="mu" style="margin:10px 0 0;font-size:12.5px">💡 A média geral muda pouco porque poucos jogos novos entram numa conta de milhares. O 📡 ao vivo, que só tem sorteios reais, mexe bem mais.</p></div>`;
+    ${rows.map(x => { const dm = x.med - x.medA, dp = x.posA - x.pos; return `<tr><td>${SN(x.id)}</td><td class="nc">${x.neste == null ? '–' : x.neste.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td>${x.posA}º → ${x.pos}º ${dp > 0 ? `<span class="up">▲${dp}</span>` : dp < 0 ? `<span class="dn">▼${-dp}</span>` : '<span class="eq">=</span>'}</td><td class="${Math.abs(dm) < 5e-5 ? 'eq' : dm > 0 ? 'up' : 'dn'}">${Math.abs(dm) < 5e-5 ? '0,0000' : f4(dm)}</td></tr>`; }).join('')}</table>
+    <p class="mu" style="margin:10px 0 0;font-size:12.5px">💡 A média geral muda pouco porque ${N} jogos novos entram numa conta de milhares. O 📡 ao vivo, que só tem sorteios reais, mexe bem mais.</p></div>`;
 }
+// corrida do mês no mesmo desenho: tabela acertou/errou, régua em torno de 1/12, veredito em pontos percentuais
 function rankMesList(scm, unit) {
-  const r = rankingMes(scm), tx = r.filter(x => x.sc.j).map(x => x.taxa), lo = Math.min(PMES - .02, ...tx), hi = Math.max(PMES + .02, ...tx), lm = liderMes(scm), V = unit ? aoVivoMes() : null;
-  return r.map((x, i) => { const v = V && V[x.s.id]; return `<div class="rk"><div><b>${i + 1}. ${x.s.nome}</b> ${unit && x.sc.j && x.s.id === lm ? '<span class="pill ac">líder</span>' : ''}${x.s.ctl ? ' <span class="pill">controle</span>' : ''}<div class="mu">${x.sc.j} jogos · acertou o mês ${x.sc.a} vez(es)${v && v.j ? ` · <span style="color:#dcc6ff">📡 ao vivo ${pct(v.a / v.j)} (${v.c} concurso(s))</span>` : ''}</div></div>
-    <div style="text-align:right"><b>${x.sc.j ? pct(x.taxa) : '–'}</b><div class="mu">mês certo</div></div>
-    <div class="bar"><i class="${x.s.ctl ? 'ctl' : ''}" style="width:${x.sc.j ? Math.max(3, (x.taxa - lo) / (hi - lo) * 100) : 0}%"></i></div></div>`; }).join('');
+  const V = unit ? aoVivoMes() : null, L = unit ? liderMes(scm) : null;
+  const r = rankingMes(scm), lo = PMES - .1, hi = PMES + .1, X = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+  const pp = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' pp';
+  return r.map((x, i) => {
+    const mg = x.sc.j ? 2 * SD_MES / Math.sqrt(x.sc.j) : 0, d = x.taxa - PMES, tem = !!x.sc.j, ac = tem && x.taxa > PMES + mg, ab = tem && x.taxa < PMES - mg;
+    const v = V && V[x.s.id];
+    const tags = (x.s.id === L && x.sc.j ? ' <span class="pill ac">líder</span>' : '') + (x.s.ctl ? ' <span class="pill">controle</span>' : '') + (x.s.lab ? ' <span class="pill lab">🧪 lab</span>' : '');
+    const linha = (nome, a, j, cls) => `<tr class="${cls}"><td>${nome}</td><td>${nint(a)}</td><td>${nint(j - a)}</td></tr>`;
+    return `<div class="rk">
+      <div><b>${i + 1}. ${x.s.nome}</b>${tags}<div class="mu">${x.sc.j.toLocaleString('pt-BR')} jogos · mês certo ${x.sc.a.toLocaleString('pt-BR')} vezes</div></div>
+      <div style="text-align:right"><b style="font-size:17px">${tem ? pct(x.taxa) : '–'}</b><div class="mu">mês certo</div></div>
+      <table class="pts"><tr><th>mês</th><th>acertou</th><th>errou</th></tr>${linha('geral', x.sc.a, x.sc.j, '')}${v ? linha('📡 ao vivo', v.a, v.j, 'live') : ''}</table>
+      ${tem ? `<div class="ruler"><div class="axis"></div><div class="band" style="left:${X(PMES - mg)}%;width:${X(PMES + mg) - X(PMES - mg)}%"></div><div class="zero" style="left:50%"></div>${v && v.j ? `<div class="pt" style="left:${X(v.a / v.j)}%;background:var(--blue)"></div>` : ''}<div class="pt" style="left:${X(x.taxa)}%;background:var(--ac)"></div></div>` : ''}
+      <div class="vv"><span class="${ac ? 'pos' : ab ? 'neg' : 'mu'}">${!tem ? 'sem dados' : ac ? '▲ acima da sorte' : ab ? '▼ abaixo da sorte' : '● dentro da sorte'}${tem ? ' · ' + pp(d) : ''}</span>${v ? `<span style="color:var(--blue)">📡 ao vivo ${v.j ? pct(v.a / v.j) : '–'} <span class="mu">(${v.c})</span></span>` : ''}</div>
+      <details class="mais"><summary class="mu">▸ mais detalhes</summary><div class="mu" style="line-height:1.7;margin-top:4px">Geral: ${tem ? pct(x.taxa) : '–'} em ${x.sc.j.toLocaleString('pt-BR')} jogos (${x.sc.a.toLocaleString('pt-BR')} meses certos)<br>Faixa da sorte com ${x.sc.j.toLocaleString('pt-BR')} jogos: ${pct(Math.max(0, PMES - mg))} a ${pct(PMES + mg)}${v ? `<br>Ao vivo: ${v.j ? pct(v.a / v.j) : '–'} em ${v.j} jogos (${v.c} concursos reais)` : ''}${x.s.lab ? '<br>🧪 Estratégia do laboratório: está aqui para ser testada.' : ''}</div></details>
+    </div>`;
+  }).join('');
 }
 function vRanking() {
   const tot = STRATS.reduce((a, s) => a + (S.score[s.id]?.j || 0), 0), totM = MSTRATS.reduce((a, s) => a + (S.scoreMes[s.id]?.j || 0), 0);
-  let h = mudouCard() + `<div class="card"><h2>Ranking ao vivo · dezenas</h2>${S.calib ? `<p class="pos" style="margin:0 0 8px;font-size:14px">✅ Calibrado automaticamente com ${S.calib.n} concursos</p>` : ''}${UI.bt && !S.calib ? `<p class="mu" style="margin:0 0 8px">⏳ Calibrando automaticamente…</p>` : ''}<p class="mu" style="margin-top:0">A cada resultado, o app confere os jogos de <b>todas</b> as estratégias (mesmo as que você não apostou). Quem lidera gera seus próximos jogos.</p>
+  let h = mudouCard() + `<div class="card"><h2>Ranking ao vivo</h2>${S.calib ? `<p class="pos" style="margin:0 0 8px;font-size:14px">✅ Calibrado automaticamente com ${S.calib.n} concursos</p>` : ''}${UI.bt && !S.calib ? `<p class="mu" style="margin:0 0 8px">⏳ Calibrando automaticamente…</p>` : ''}<p class="mu" style="margin-top:0">A cada resultado, o app confere os jogos de <b>todas</b> as estratégias (mesmo as que você não apostou). Quem lidera gera seus próximos jogos.</p>
+    <div class="leg"><span><i class="dot" style="background:var(--ac)"></i>Geral</span><span><i class="dot" style="background:var(--blue)"></i>Ao vivo (concursos)</span><span><i class="dot" style="background:rgba(182,168,143,.4);border-radius:3px"></i>Faixa da sorte</span><span><i class="dot" style="background:#8a7a5f;width:2px;border-radius:0"></i>${f2(E_AC)}</span></div>
+    <p class="mu" style="margin:6px 0 0;font-size:12.5px"><b>Geral</b> = teste com o passado + sorteios reais. <b>📡 Ao vivo</b> = só os sorteios reais (${S.cfg.jogos} jogos sombra por estratégia em cada um).</p>
     ${tot ? rankList(S.score, true) : '<p class="mu">Ainda sem dados. Confira um resultado ou rode o teste abaixo e use-o como ponto de partida.</p>'}
-    <div class="note">“Volta por R$1”: quanto voltou em prêmios de 4 a 7 acertos para cada real apostado. 100% = empate. O líder é quem tem a maior <b>média de acertos por jogo</b>, sem contar o <b>Aleatório puro</b> (controle) e a <b>Em volta da previsão</b> enquanto estiver em observação. Todo jogo conta, de 0 a 7 acertos. A média esperada de qualquer jogo é ${f2(E_AC)}.</div></div>
+    <div class="note">Com várias estratégias disputando, é normal alguma ficar na beirada da faixa da sorte por acaso. Só vale atenção se ficar <b>acima</b> por muito tempo, inclusive no ao vivo. O líder é quem tem a maior <b>média de acertos por jogo</b>, sem contar o <b>Aleatório puro</b> (controle) e a <b>Em volta da previsão</b> enquanto estiver em observação. Todo jogo conta, de 0 a 7 acertos. A média esperada de qualquer jogo é ${f2(E_AC)}. “Volta por R$ 1” (em <b>mais detalhes</b>): quanto voltou em prêmios de 4 a 7 acertos para cada real apostado, sem o mês. 100% = empate.</div></div>
   <div class="card"><h2>Ranking ao vivo · 📅 mês</h2><p class="mu" style="margin-top:0">Uma corrida à parte: quem acerta o Mês de Sorte mais vezes. Na sorte, qualquer um acerta ${pct(PMES)} das vezes. O Mês aleatório é o controle.</p>
-    ${totM ? rankMesList(S.scoreMes, true) : '<p class="mu">Ainda sem dados.</p>'}</div>`;
+    <div class="leg"><span><i class="dot" style="background:var(--ac)"></i>Geral</span><span><i class="dot" style="background:var(--blue)"></i>Ao vivo (concursos)</span><span><i class="dot" style="background:rgba(182,168,143,.4);border-radius:3px"></i>Faixa da sorte</span><span><i class="dot" style="background:#8a7a5f;width:2px;border-radius:0"></i>1/12 ≈ ${pct(PMES)}</span></div>
+    <p class="mu" style="margin:6px 0 0;font-size:12.5px"><b>Geral</b> = teste com o passado + sorteios reais. <b>📡 Ao vivo</b> = só os sorteios reais (${S.cfg.jogos} meses sombra por estratégia em cada um).</p>
+    ${totM ? rankMesList(S.scoreMes, true) : '<p class="mu">Ainda sem dados.</p>'}
+    <div class="note">Com várias estratégias disputando, é normal alguma ficar na beirada da faixa da sorte por acaso. Só vale atenção se ficar <b>acima</b> por muito tempo, inclusive no ao vivo. O líder é quem tem a maior <b>taxa de mês certo</b>, sem contar o <b>Mês aleatório</b> (controle). Todo jogo conta. A taxa esperada de qualquer chute é 1/12 ≈ ${pct(PMES)}.</div></div>`;
   h += `<div class="card"><h2>Teste com sorteios passados</h2><p class="mu" style="margin-top:0">Simula cada estratégia (dezenas e mês) nos últimos concursos usando só o que se sabia antes de cada sorteio.</p>
     <div class="grid2"><div><label class="f">Concursos</label><select id="btK">${[100, 300, 500, 1000, 2000].map(v => `<option ${v === 300 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     <div><label class="f">Jogos por concurso</label><select id="btk">${[1, 2, 3, 5, 10].map(v => `<option ${v === S.cfg.jogos ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
@@ -1626,7 +1672,7 @@ function vRanking() {
   if (S.bt) {
     const ctl = S.bt.sc.aleat, base = ctl ? media(ctl) : 0;
     h += `<h3>Concursos ${S.bt.de} a ${S.bt.ate} · ${S.bt.k} jogo(s) cada</h3>${rankList(S.bt.sc, false)}
-      <div class="note">Compare tudo com o <b>Aleatório puro</b> (${base.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} acertos/jogo). Diferenças pequenas são sorte. Rode de novo e o ranking costuma mudar.</div>
+      <div class="note">Compare tudo com o <b>Aleatório puro</b> (${base.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} acertos/jogo). Diferenças pequenas são sorte. Rode de novo e o ranking costuma mudar.</div>
       ${S.bt.scm ? `<h3>📅 Mês no teste</h3>${rankMesList(S.bt.scm, false)}` : ''}
       <div style="margin-top:12px"><button class="btn sec" onclick="usarBT()">Usar como ponto de partida do ranking</button></div>`;
   }
